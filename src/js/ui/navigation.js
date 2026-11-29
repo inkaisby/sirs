@@ -127,6 +127,10 @@ export function updateSidebarRoleFocus(role) {
   // Sesuaikan visibilitas tombol navigasi di sidebar utama
   document.querySelectorAll('[data-sidebar-tab]').forEach(btn => {
     const tab = btn.dataset.sidebarTab;
+    if (tab === 'master') {
+      btn.classList.toggle('hidden', role !== 'admin_yanmed');
+      return;
+    }
     if (role === 'cathlab') {
       btn.classList.toggle('hidden', tab !== 'cathlab' && tab !== 'dashboard');
     } else if (role === 'igd_admission') {
@@ -141,6 +145,10 @@ export function updateSidebarRoleFocus(role) {
   // Sesuaikan tab horizontal header atas
   document.querySelectorAll('#main-nav-tabs .nav-tab-btn').forEach(btn => {
     const tab = btn.dataset.tab;
+    if (tab === 'master') {
+      btn.classList.toggle('hidden', role !== 'admin_yanmed');
+      return;
+    }
     if (role === 'cathlab') {
       btn.classList.toggle('hidden', tab !== 'cathlab' && tab !== 'dashboard');
     } else if (role === 'igd_admission') {
@@ -187,7 +195,7 @@ export function updateWardHud(wardId) {
 
 export function switchTab(tabName) {
   appState.currentTab = tabName;
-  ['dashboard', 'cathlab', 'igd', 'wards', 'reports'].forEach(t => {
+  ['dashboard', 'cathlab', 'igd', 'wards', 'reports', 'master'].forEach(t => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tabName);
   });
 
@@ -214,6 +222,10 @@ export function switchTab(tabName) {
   } else if (tabName === 'wards') {
     const currentWard = document.getElementById('ward-selector')?.value || 'DAHLIA';
     updateWardHud(currentWard);
+  } else if (tabName === 'master') {
+    if (typeof window.loadMasterData === 'function') {
+      window.loadMasterData();
+    }
   }
 
   renderSidebarWards();

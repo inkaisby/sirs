@@ -669,20 +669,10 @@ export function renderStandardWard(ward, container, canEdit, meta) {
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-      <!-- Input Cari Pasien & Tombol Input Pasien Baru di Sebelah Kiri -->
-      <div class="flex items-center gap-2.5 flex-1 min-w-[280px] max-w-xl">
-        ${canEdit ? `
-          <button type="button" id="btn-open-add-patient-modal" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer" title="Buka Form Modal Input Pasien">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>Input Pasien Baru</span>
-          </button>
-        ` : ''}
-
-        <!-- Bilah Pencarian -->
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input type="text" id="ward-patient-search" value="${patientSearchQuery}" placeholder="Cari nama pasien, diagnosa, kamar..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600" />
-        </div>
+      <!-- Bilah Pencarian Pasien -->
+      <div class="relative flex-1 min-w-[280px] max-w-md">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" id="ward-patient-search" value="${patientSearchQuery}" placeholder="Cari nama pasien, diagnosa, kamar..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600" />
       </div>
 
       <!-- Indikator Status Warna -->
@@ -721,16 +711,6 @@ export function renderStandardWard(ward, container, canEdit, meta) {
     renderFilteredBody(ward, container, canEdit, meta);
   });
 
-  // Event handler tombol buka modal input pasien baru
-  if (canEdit) {
-    controlBar.querySelector('#btn-open-add-patient-modal')?.addEventListener('click', () => {
-      openAddPatientModal(ward, null, canEdit, () => {
-        renderFilteredBody(ward, container, canEdit, meta);
-        updateWardHud(ward.id);
-        renderSidebarWards();
-      });
-    });
-  }
 
   // Kontainer utama konten
   const mainContentWrapper = document.createElement('div');
@@ -1000,18 +980,26 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
       <td class="py-2.5 px-3 text-center sticky right-0 z-30 bg-white group-hover:bg-blue-50 transition border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] min-w-[175px] w-[175px] whitespace-nowrap">
         ${canEdit ? `
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-            <!-- Dropdown Status Bed Interaktif -->
-            <select class="field-status-select px-2 py-1 rounded-lg text-[11px] font-bold border transition shadow-2xs focus:outline-none focus:ring-2 cursor-pointer ${statusSelectClass} whitespace-nowrap">
-              <option value="Tersedia" ${r.status === 'Tersedia' ? 'selected' : ''}>Tersedia</option>
-              <option value="Terisi" ${r.status === 'Terisi' ? 'selected' : ''}>Terisi</option>
-              <option value="Inden IGD" ${r.status === 'Inden IGD' ? 'selected' : ''}>Inden IGD</option>
-              <option value="Rencana PP" ${r.status === 'Rencana PP' ? 'selected' : ''}>Rencana PP</option>
-            </select>
+            ${isAvailable ? `
+              <!-- Status Tersedia: Tombol memanggil Form Input Pasien (#btn-open-add-patient-modal) -->
+              <button type="button" id="btn-open-add-patient-modal" class="btn-open-add-patient-modal btn-open-add-patient-modal-row px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer" data-bed="${r.bedCode}" title="Input Pasien Baru (Admisi / Rawat Inap)">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Input Pasien Baru</span>
+              </button>
+            ` : `
+              <!-- Dropdown Status Bed Interaktif -->
+              <select class="field-status-select px-2 py-1 rounded-lg text-[11px] font-bold border transition shadow-2xs focus:outline-none focus:ring-2 cursor-pointer ${statusSelectClass} whitespace-nowrap">
+                <option value="Terisi" ${r.status === 'Terisi' ? 'selected' : ''}>Terisi</option>
+                <option value="Inden IGD" ${r.status === 'Inden IGD' ? 'selected' : ''}>Inden IGD</option>
+                <option value="Rencana PP" ${r.status === 'Rencana PP' ? 'selected' : ''}>Rencana PP</option>
+                <option value="Tersedia" ${r.status === 'Tersedia' ? 'selected' : ''}>Tersedia</option>
+              </select>
 
-            <!-- Icon Hapus Pasien / Kosongkan Bed -->
-            <button type="button" class="btn-clear-patient p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition shrink-0" title="Kosongkan Bed &amp; Hapus Data Pasien">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
+              <!-- Icon Hapus Pasien / Kosongkan Bed -->
+              <button type="button" class="btn-clear-patient p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition shrink-0" title="Kosongkan Bed &amp; Hapus Data Pasien">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            `}
           </div>
         ` : `
           <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${statusSelectClass} whitespace-nowrap inline-block">
@@ -1142,14 +1130,16 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
       });
     });
 
-    // Klik + RM pada bed kosong untuk membuka Modal Input Pasien Baru
-    tr.querySelector('.btn-open-add-patient-modal-row')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openAddPatientModal(ward, r.bedCode, canEdit, () => {
-        recalculateWardCounts(ward);
-        renderFilteredBody(ward, container, canEdit, meta);
-        updateWardHud(ward.id);
-        renderSidebarWards();
+    // Klik tombol panggil Form Input Pasien Admisi / Rawat Inap (+ RM di kolom 3 atau #btn-open-add-patient-modal di kolom 16)
+    tr.querySelectorAll('.btn-open-add-patient-modal-row, .btn-open-add-patient-modal, #btn-open-add-patient-modal').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAddPatientModal(ward, r.bedCode, canEdit, () => {
+          recalculateWardCounts(ward);
+          renderFilteredBody(ward, container, canEdit, meta);
+          updateWardHud(ward.id);
+          renderSidebarWards();
+        });
       });
     });
 
@@ -1198,14 +1188,31 @@ function renderGridView(rows, wrapper, ward, container, canEdit, meta) {
       <div class="pt-1.5 border-t border-black/5 flex items-center justify-between gap-1">
         <span class="text-[10px] font-extrabold truncate">${r.status}</span>
         ${canEdit ? `
-          <button type="button" class="btn-grid-clear p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-100 transition shrink-0" title="Hapus Pasien">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
+          ${r.status === 'Tersedia' ? `
+            <button type="button" class="btn-grid-add px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 cursor-pointer" title="Input Pasien ke Bed Ini">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>+ Pasien</span>
+            </button>
+          ` : `
+            <button type="button" class="btn-grid-clear p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-100 transition shrink-0" title="Hapus Pasien">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          `}
         ` : ''}
       </div>
     `;
 
     if (canEdit) {
+      card.querySelector('.btn-grid-add')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAddPatientModal(ward, r.bedCode, canEdit, () => {
+          recalculateWardCounts(ward);
+          renderFilteredBody(ward, container, canEdit, meta);
+          updateWardHud(ward.id);
+          renderSidebarWards();
+        });
+      });
+
       card.querySelector('.btn-grid-clear')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         r.norm = '';

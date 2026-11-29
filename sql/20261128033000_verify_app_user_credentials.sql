@@ -21,7 +21,7 @@ begin
   limit 1;
 
   if not found then
-    return jsonb_build_object('success', false, 'message', 'Pengguna tidak ditemukan di database app_users.');
+    return jsonb_build_object('success', false, 'message', 'Pengguna tidak ditemukan atau username password salah.');
   end if;
 
   -- Normalisasi format hash $2b$ ke $2a$ agar kompatibel dengan pgcrypto crypt()
@@ -40,7 +40,7 @@ begin
       'ruangan_id', v_user.ruangan_id
     );
   else
-    return jsonb_build_object('success', false, 'message', 'Kata sandi tidak cocok.');
+    return jsonb_build_object('success', false, 'message', 'Pengguna tidak ditemukan atau username password salah.');
   end if;
 end;
 $$;

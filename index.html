@@ -170,7 +170,7 @@
     
     <!-- Top Bar Portal -->
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200">
-      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+      <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 shrink-0 flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-1 shadow-2xs">
             <svg viewBox="0 0 220 250" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo RSUD Dr. M. Soewandhie Surabaya">
@@ -220,8 +220,8 @@
     </header>
 
     <!-- Main Hero & Portal Content -->
-    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 w-full flex-1">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+    <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-1 flex flex-col justify-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
         
         <!-- Kolom Kiri: Identitas Sistem & Ringkasan Ketersediaan Bed Publik -->
         <div class="lg:col-span-7 space-y-6 motion-view-enter">
@@ -289,7 +289,6 @@
                 </div>
                 <div>
                   <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">Masuk Sistem Operasional</h3>
-                  <p class="text-xs text-slate-500 font-medium">Autentikasi Berbasis Peran (RBAC)</p>
                 </div>
               </div>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-[10px] font-bold" title="Sesi kriptografis terlindungi">
@@ -300,12 +299,8 @@
 
             <!-- Single Sign-On Google Workspace RSUD -->
             <div class="p-3 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-2.5">
-              <div class="flex items-center justify-between text-xs">
+              <div class="text-xs">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Single Sign-On Resmi</span>
-                <button type="button" onclick="openModalGoogleConfig()" class="text-[11px] font-bold text-blue-700 hover:text-blue-800 transition flex items-center gap-1" title="Panduan & Uji Coba Google Auth">
-                  <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                  <span>Info &amp; Sandbox</span>
-                </button>
               </div>
               <button type="button" onclick="handleGoogleSignIn()" class="w-full py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-2.5 shadow-2xs active:scale-[0.99] group">
                 <svg class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 24 24">
@@ -334,7 +329,7 @@
                     <span>NIP / ID Petugas Jaga</span>
                   </label>
                   <div class="relative">
-                    <input type="text" id="login-nip" value="199204152020121004" required placeholder="Masukkan NIP atau ID SIMRS" class="w-full pl-10 pr-3.5 pt-3 pb-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:opacity-100 focus:placeholder:opacity-75 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition" />
+                    <input type="text" id="login-nip" required placeholder="Masukkan NIP atau ID SIMRS" class="w-full pl-10 pr-3.5 pt-3 pb-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:opacity-100 focus:placeholder:opacity-75 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition" />
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
                   </div>
                 </div>
@@ -348,7 +343,7 @@
                     <span>Kata Sandi Akun</span>
                   </label>
                   <div class="relative">
-                    <input type="password" id="login-password" value="soewandhie2026" required placeholder="Masukkan kata sandi jaga" class="w-full pl-10 pr-14 pt-3 pb-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:opacity-100 focus:placeholder:opacity-75 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition" />
+                    <input type="password" id="login-password" required placeholder="Masukkan kata sandi jaga" class="w-full pl-10 pr-14 pt-3 pb-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:opacity-100 focus:placeholder:opacity-75 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition" />
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
                     <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 px-3.5 text-slate-500 hover:text-blue-700 text-xs font-bold transition flex items-center">
                       Lihat
@@ -357,65 +352,11 @@
                 </div>
               </div>
 
-              <!-- Field Pemilihan Peran Kerja -->
-              <div class="relative pt-1.5">
-                <div class="relative">
-                  <label for="login-role-select" class="absolute -top-2.5 left-3 z-10 bg-white px-2 py-0.5 rounded text-[11px] font-bold text-slate-700 border border-slate-200/90 shadow-2xs flex items-center gap-1.5 pointer-events-none">
-                    <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    <span>Pilih Unit / Peran Kerja</span>
-                  </label>
-                  <select id="login-role-select" class="w-full px-3.5 pt-3 pb-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition">
-                    <option value="admin_yanmed">Pelayanan Medik / Manajemen (Akses Penuh)</option>
-                    <option value="cathlab">Petugas Cathlab (Layanan Tindakan &amp; Intervensi Vaskular)</option>
-                    <option value="igd_admission">Petugas IGD &amp; Admisi (Antrean Pro MRS &amp; Inden)</option>
-                    <option value="nurse_dahlia">Perawat Ruang DAHLIA (Khusus Bangsal Dahlia)</option>
-                    <option value="nurse_teratai">Perawat Ruang TERATAI (Khusus Bangsal Teratai)</option>
-                    <option value="nurse_icu">Perawat Ruang ICU (Khusus Unit Intensif)</option>
-                    <option value="new_account">Akun Baru / Registrasi Google (Wajib Pilih Ruangan)</option>
-                  </select>
-                </div>
-              </div>
-
               <button type="submit" class="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-700/25 transition duration-150 flex items-center justify-center gap-2">
                 <span>Masuk ke Dashboard SIIRS</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               </button>
             </form>
-
-            <!-- Akses Sekali Klik di Lokalhost & Demo -->
-            <div class="pt-3 border-t border-slate-100 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Akses Cepat Pengujian:</span>
-                <button type="button" onclick="toggleDbMode()" id="btn-toggle-db-target" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200 flex items-center gap-1" title="Klik untuk beralih antara Cloud DB Supabase dan Docker Lokal">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  <span id="label-db-target">DB: Cloud</span>
-                </button>
-              </div>
-
-              <!-- Tombol Utama Sekali Klik Unit Cathlab Langsung Masuk -->
-              <button type="button" onclick="quickLoginAs('cathlab')" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-between shadow-2xs group">
-                <div class="flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-cyan-400 status-pulse-dot"></span>
-                  <span>1-Klik Masuk Unit Cathlab (Layanan Tindakan)</span>
-                </div>
-                <svg class="w-4 h-4 text-slate-400 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-              </button>
-
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button type="button" onclick="quickLoginAs('admin_yanmed')" class="px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 hover:border-blue-200 text-slate-700 hover:text-blue-800 text-xs sm:text-[11px] font-bold transition text-center shadow-2xs">
-                  Admin Yanmed
-                </button>
-                <button type="button" onclick="quickLoginAs('igd_admission')" class="px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50/70 border border-slate-200/80 hover:border-amber-200 text-slate-700 hover:text-amber-800 text-xs sm:text-[11px] font-bold transition text-center shadow-2xs">
-                  Petugas IGD
-                </button>
-                <button type="button" onclick="quickLoginAs('nurse_dahlia')" class="px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-purple-50/70 border border-slate-200/80 hover:border-purple-200 text-slate-700 hover:text-purple-800 text-xs sm:text-[11px] font-bold transition text-center shadow-2xs">
-                  Ruang Dahlia
-                </button>
-                <button type="button" onclick="quickLoginAs('new_account')" class="px-2.5 py-2 rounded-xl bg-slate-50 hover:bg-rose-50/70 border border-slate-200/80 hover:border-rose-200 text-slate-700 hover:text-rose-800 text-xs sm:text-[11px] font-bold transition text-center shadow-2xs" title="Simulasi Masuk Akun Baru (Kunci Modul &amp; Wajib Pilih Ruangan)">
-                  ⭐ Akun Baru
-                </button>
-              </div>
-            </div>
 
             <!-- Footer Badge Keamanan -->
             <div class="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 font-medium pt-1">
@@ -451,7 +392,7 @@
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">NIP / ID Petugas</label>
-          <input type="text" id="modal-nip" value="199204152020121004" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input type="text" id="modal-nip" placeholder="Masukkan NIP atau ID Petugas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Peran / Unit Kerja</label>
@@ -543,6 +484,13 @@
             <button onclick="switchTab('reports')" data-sidebar-tab="reports" class="sidebar-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 transition" title="Laporan Kematian & PP">
               <svg class="w-4 h-4 shrink-0 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
               <span class="sidebar-text-group truncate">Laporan Kematian &amp; PP</span>
+            </button>
+            <button id="sidebar-btn-master" onclick="switchTab('master')" data-sidebar-tab="master" class="sidebar-nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Manajemen Data Master Rumah Sakit">
+              <div class="flex items-center gap-3 truncate">
+                <svg class="w-4 h-4 shrink-0 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                <span class="sidebar-text-group truncate">Data Master</span>
+              </div>
+              <span class="sidebar-text-group text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 shrink-0">Yanmed</span>
             </button>
           </div>
         </div>
@@ -677,6 +625,10 @@
         </button>
         <button onclick="switchTab('reports')" data-tab="reports" class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
           Laporan Kematian &amp; PP
+        </button>
+        <button id="nav-tab-master" onclick="switchTab('master')" data-tab="master" class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          <span>Data Master</span>
         </button>
       </nav>
     </header>
@@ -1025,6 +977,99 @@
         </div>
       </section>
 
+      <!-- TAB 5: MANAJEMEN DATA MASTER (KHUSUS ADMIN YANMED) -->
+      <section id="tab-master" class="hidden space-y-4 motion-view-enter">
+        <!-- Header Banner Data Master -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">
+                Otoritas Pelayanan Medik
+              </span>
+              <span class="text-xs text-slate-400 font-medium">• Sinkronisasi Database Supabase</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
+              Manajemen Data Master Rumah Sakit
+            </h2>
+            <p class="text-xs text-slate-500 max-w-2xl">
+              Pengelolaan referensi terpusat: Ruangan &amp; Bangsal Inap, Dokter DPJP, Registri Petugas SIMRS, dan Master Prosedur Tindakan Medis.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="loadMasterData(undefined, true)" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs" title="Muat ulang data dari basis data">
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Segarkan</span>
+            </button>
+            <button type="button" onclick="openAddMasterModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span id="btn-add-master-text">Tambah Ruangan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-Navigasi Kategori Data Master (Pills) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="switchMasterSubTab('ruangan')" data-master-category="ruangan" class="master-subtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white shadow-xs transition flex items-center gap-2 cursor-pointer">
+              <span>🏢</span>
+              <span>Ruangan &amp; Bangsal</span>
+            </button>
+            <button type="button" onclick="switchMasterSubTab('doctor')" data-master-category="doctor" class="master-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition flex items-center gap-2 cursor-pointer">
+              <span>👨‍⚕️</span>
+              <span>Dokter DPJP</span>
+            </button>
+            <button type="button" onclick="switchMasterSubTab('users')" data-master-category="users" class="master-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition flex items-center gap-2 cursor-pointer">
+              <span>👥</span>
+              <span>Akun Petugas SIMRS</span>
+            </button>
+            <button type="button" onclick="switchMasterSubTab('tindakan')" data-master-category="tindakan" class="master-subtab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition flex items-center gap-2 cursor-pointer">
+              <span>🩺</span>
+              <span>Master Tindakan</span>
+            </button>
+          </div>
+
+          <!-- Total Data Count Badge -->
+          <div class="px-3 py-1 bg-slate-100 rounded-lg text-slate-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            <span id="master-total-count">0 Data</span>
+          </div>
+        </div>
+
+        <!-- Toolbar Pencarian & Filter Status -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+          <div class="relative flex-1 min-w-[240px]">
+            <input type="text" id="master-search-input" oninput="filterMasterTable()" placeholder="Cari nama, kode, spesialis, username..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-50/50" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">Status:</span>
+            <select id="master-status-filter" onchange="filterMasterTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+              <option value="ALL">Semua Status</option>
+              <option value="ACTIVE">Aktif Saja</option>
+              <option value="INACTIVE">Nonaktif Saja</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tabel Data Master Kontainer -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-700 text-[11px] uppercase tracking-wider">
+                <tr id="master-table-head">
+                  <!-- Header dinamis terisi oleh renderMasterTable -->
+                </tr>
+              </thead>
+              <tbody id="master-table-body" class="divide-y divide-slate-100">
+                <!-- Baris data master terisi dinamis -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
     </div>
   </div>
@@ -1287,7 +1332,7 @@
           <h4 id="acc-modal-title" class="text-base font-extrabold text-slate-900 leading-tight">Pengaturan Akun Petugas Jaga</h4>
           <p id="acc-modal-desc" class="text-xs text-slate-500">Kelola preferensi ruangan jaga aktif dan kredensial keamanan</p>
         </div>
-        <button type="button" id="btn-close-acc-settings" onclick="closeAccountSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+        <button type="button" id="btn-close-acc-settings" onclick="closeAccountSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Tutup Modal (Cancel)">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
@@ -1311,7 +1356,12 @@
       <!-- TAB 1: PILIH RUANGAN JAGA AKTIF -->
       <div id="modal-acc-tab-ward" class="space-y-4 text-xs">
         <div id="acc-ward-info-box" class="p-3 bg-blue-50/60 border border-blue-100 rounded-xl space-y-1">
-          <span class="font-bold text-blue-900 block">Pilih Bangsal Penugasan Shift Hari Ini</span>
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-bold text-blue-900 block">Pilih Bangsal Penugasan Shift Hari Ini</span>
+            <button type="button" onclick="closeAccountSettingsModal()" class="p-1 -mr-1 -mt-1 rounded-lg text-blue-400 hover:text-blue-700 hover:bg-blue-100 transition cursor-pointer" title="Tutup / Batal">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
           <p class="text-[11px] text-blue-700 leading-relaxed">
             Perpindahan ruangan akan langsung menyesuaikan visual bed board, hak input reservasi, serta tercatat di buku audit log sistem SIIRS.
           </p>
@@ -1330,10 +1380,10 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-          <button type="button" id="btn-cancel-acc-settings" onclick="closeAccountSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition">
+          <button type="button" id="btn-cancel-acc-settings" onclick="closeAccountSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition cursor-pointer">
             Batal
           </button>
-          <button type="button" id="btn-apply-acc-ward" onclick="applyWardDutySwitch()" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition shadow-sm flex items-center gap-1.5">
+          <button type="button" id="btn-apply-acc-ward" onclick="applyWardDutySwitch()" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             <span id="btn-apply-acc-ward-text">Terapkan &amp; Buka Ruangan</span>
           </button>
@@ -1457,6 +1507,49 @@
           <span>Simpan Foto Profil</span>
         </button>
       </div>
+
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL FORM ENTRI / EDIT DATA MASTER (KHUSUS ADMIN YANMED)               -->
+  <!-- ======================================================================= -->
+  <div id="modal-master-form" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 my-6 sm:my-8 motion-view-enter">
+      
+      <!-- Header Modal -->
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">Data Master</span>
+            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-extrabold">Sinkron Supabase</span>
+          </div>
+          <h4 id="modal-master-title" class="text-base font-extrabold text-slate-900 leading-tight">Tambah Data Master</h4>
+          <p class="text-xs text-slate-500">Perubahan data akan langsung tercatat di database rumah sakit</p>
+        </div>
+        <button type="button" onclick="closeMasterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Tutup Modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Form Body Dinamis -->
+      <form onsubmit="submitMasterForm(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="modal-master-id" value="" />
+        
+        <div id="modal-master-fields" class="space-y-3">
+          <!-- Diisi secara dinamis oleh renderModalFields(category, item) -->
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeMasterModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition shadow-sm flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Simpan Data</span>
+          </button>
+        </div>
+      </form>
 
     </div>
   </div>

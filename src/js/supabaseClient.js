@@ -348,6 +348,7 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
   // 3. Verifikasi terhadap database Supabase jika online (Tabel app_users)
   let isVerified = false;
   let userDetails = null;
+  let dbCheckPerformed = false;
 
   if (supabaseClient && connectionState.isConnected) {
     try {
@@ -358,25 +359,42 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
           p_password: password
         });
 
-      if (!rpcErr && rpcRes && rpcRes.success) {
-        isVerified = true;
-        userDetails = rpcRes;
+      dbCheckPerformed = true;
+
+      if (!rpcErr && rpcRes) {
+        if (rpcRes.success) {
+          isVerified = true;
+          userDetails = rpcRes;
+        } else {
+          // Database aktif dan menolak kredensial (user tidak terdaftar atau kata sandi keliru)
+          const attemptResult = recordFailedAttempt(nip);
+          await logSecurityAudit('AUTH_LOGIN_FAILED', nip, roleSelected, {
+            reason: rpcRes.message || 'Kredensial tidak valid di database',
+            attemptCount: attemptResult.attempts,
+            remainingAttempts: attemptResult.remaining
+          });
+
+          return {
+            success: false,
+            message: attemptResult.locked
+              ? 'Terlalu banyak percobaan gagal. Akun dikunci sementara 15 menit.'
+              : 'Pengguna tidak ditemukan atau username password salah.'
+          };
+        }
       }
     } catch (e) {
-      console.warn('Verifikasi RPC app_users dilewati:', e);
+      console.warn('Verifikasi RPC app_users dilewati karena galat jaringan:', e);
     }
   }
 
-  // Fallback kredensial demo / operasional lokal RSUD jika offline
-  if (!isVerified) {
+  // Fallback HANYA jika server database offline / tidak terhubung (bukan karena kredensial salah)
+  if (!isVerified && !dbCheckPerformed) {
     if (nip.toLowerCase() === 'cathlab' && password === '123456') {
       isVerified = true;
       userDetails = { username: 'cathlab', role: 'cathlab' };
-    } else {
-      const validDefaultPass = 'soewandhie2026';
-      if (password === validDefaultPass || (password.length >= 6 && nip !== 'cathlab')) {
-        isVerified = true;
-      }
+    } else if (nip === '199204152020121004' && password === 'soewandhie2026') {
+      isVerified = true;
+      userDetails = { username: '199204152020121004', role: 'admin_yanmed' };
     }
   }
 
@@ -385,9 +403,21 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
     resetRateLimit(nip);
 
     // Deteksi role efektif (prioritas user cathlab -> unit cathlab)
-    const effectiveRole = (nip.toLowerCase() === 'cathlab' || userDetails?.username === 'cathlab')
-      ? 'cathlab'
-      : (roleSelected || userDetails?.role || 'admin_yanmed');
+    let effectiveRole = 'admin_yanmed';
+    const dbRole = (userDetails?.role || '').toLowerCase();
+    const uname = (nip || userDetails?.username || '').toLowerCase();
+
+    if (uname === 'cathlab' || dbRole === 'cathlab') {
+      effectiveRole = 'cathlab';
+    } else if (roleSelected && roleSelected !== 'new_account') {
+      effectiveRole = roleSelected;
+    } else if (dbRole === 'admin' || dbRole === 'administrator' || dbRole === 'superadmin') {
+      effectiveRole = 'admin_yanmed';
+    } else if (dbRole === 'perawat' || dbRole === 'nurse') {
+      effectiveRole = 'nurse_dahlia';
+    } else if (dbRole && dbRole !== 'user') {
+      effectiveRole = dbRole;
+    }
 
     // Catat log sukses
     await logSecurityAudit('AUTH_LOGIN_SUCCESS', nip, effectiveRole, {
@@ -414,7 +444,7 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
       success: false,
       message: attemptResult.locked
         ? 'Terlalu banyak percobaan gagal. Akun dikunci sementara 15 menit.'
-        : `NIP atau kata sandi keliru. Sisa percobaan: ${attemptResult.remaining} kali.`
+        : 'Pengguna tidak ditemukan atau username password salah.'
     };
   }
 }

@@ -35,8 +35,8 @@ export function openAccountSettingsModal(isNewUser = false) {
   if (isLockdown) {
     if (alertNew) alertNew.classList.remove('hidden');
     if (tabBtnPass) tabBtnPass.classList.add('hidden');
-    if (btnClose) btnClose.classList.add('hidden');
-    if (btnCancel) btnCancel.classList.add('hidden');
+    if (btnClose) btnClose.classList.remove('hidden');
+    if (btnCancel) btnCancel.classList.remove('hidden');
     if (btnApplyText) btnApplyText.textContent = 'Konfirmasi Ruangan & Buka Akses SIIRS';
     if (modalTitle) modalTitle.textContent = 'Pilih Ruangan Jaga (Akun Baru)';
     if (modalDesc) modalDesc.textContent = 'Tentukan bangsal tugas Anda untuk membuka seluruh menu operasional';
@@ -55,10 +55,6 @@ export function openAccountSettingsModal(isNewUser = false) {
 }
 
 export function closeAccountSettingsModal() {
-  if (appState.isNewAccountLockdown || appState.currentRole === 'new_account') {
-    showToast('Pilih ruangan terlebih dahulu untuk membuka akses sistem.', 'warn');
-    return;
-  }
   document.getElementById('account-settings-modal')?.classList.add('hidden');
 }
 

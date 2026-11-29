@@ -120,7 +120,10 @@ export async function handlePortalLogin(e) {
       return;
     }
 
-    let effectiveRole = authResult.role || role;
+    let effectiveRole = authResult.role || 'admin_yanmed';
+    if (!ROLE_META[effectiveRole]) {
+      effectiveRole = 'admin_yanmed';
+    }
     if (role === 'new_account') {
       effectiveRole = 'new_account';
       localStorage.removeItem('siirs_ward_selected_' + authResult.nip);

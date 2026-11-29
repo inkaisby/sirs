@@ -97,6 +97,16 @@ import {
 
 import { submitSpecialReport } from './modules/reports.js';
 
+import {
+  switchMasterSubTab,
+  loadMasterData,
+  filterMasterTable,
+  openAddMasterModal,
+  openEditMasterModal,
+  closeMasterModal,
+  submitMasterForm
+} from './modules/master.js';
+
 // =========================================================================
 // EXPOSE HANDLERS KE WINDOW UNTUK KOMPATIBILITAS EVENT HANDLER INLINE HTML
 // =========================================================================
@@ -151,6 +161,15 @@ window.handleFilePhotoSelected = handleFilePhotoSelected;
 window.fetchPhotoFromGoogleDrive = fetchPhotoFromGoogleDrive;
 window.saveCompressedPhoto = saveCompressedPhoto;
 window.resetProfilePhotoToDefault = resetProfilePhotoToDefault;
+
+// Data Master (Khusus Admin Yanmed)
+window.switchMasterSubTab = switchMasterSubTab;
+window.loadMasterData = loadMasterData;
+window.filterMasterTable = filterMasterTable;
+window.openAddMasterModal = openAddMasterModal;
+window.openEditMasterModal = openEditMasterModal;
+window.closeMasterModal = closeMasterModal;
+window.submitMasterForm = submitMasterForm;
 
 // =========================================================================
 // INISIALISASI UTAMA SAAT HALAMAN DIMUAT (DOMContentLoaded)
