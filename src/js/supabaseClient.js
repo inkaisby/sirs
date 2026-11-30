@@ -487,9 +487,84 @@ export async function fetchBedsFromDb(wardId) {
 }
 
 /**
+ * Simpan / Autosave detail pasien & operasional tempat tidur ke Supabase
+ */
+export async function saveBedPatientDetailsDb(wardId, bedNumber, wardName, classType, status, patientData = {}, actorUsername = 'system', actorRole = 'nurse_ward') {
+  if (!supabaseClient || !connectionState.isConnected) {
+    try {
+      const offlineKey = `siirs_offline_bed_${(wardId || '').toLowerCase()}_${bedNumber}`;
+      localStorage.setItem(offlineKey, JSON.stringify({
+        wardId, bedNumber, wardName, classType, status, patientData, savedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+    return { success: true, offline: true };
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc('siirs_save_bed_patient_details', {
+      p_ward_id: (wardId || '').toLowerCase(),
+      p_bed_number: String(bedNumber),
+      p_ward_name: wardName || null,
+      p_class_type: classType || null,
+      p_status: status || null,
+      p_patient_data: patientData || {},
+      p_actor_username: actorUsername || 'system',
+      p_actor_role: actorRole || 'nurse_ward'
+    });
+
+    if (error) throw error;
+    return { success: true, data };
+  } catch (err) {
+    console.warn('Galat menyimpan detail pasien ke DB:', err.message);
+    try {
+      const offlineKey = `siirs_offline_bed_${(wardId || '').toLowerCase()}_${bedNumber}`;
+      localStorage.setItem(offlineKey, JSON.stringify({
+        wardId, bedNumber, wardName, classType, status, patientData, savedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Mengambil data detail semua bed dalam satu bangsal beserta data klinis & pasien
+ */
+export async function fetchWardBedsDetailDb(wardId) {
+  if (!supabaseClient || !connectionState.isConnected || !wardId) {
+    return null;
+  }
+  try {
+    const { data, error } = await supabaseClient.rpc('siirs_get_ward_beds_detail', {
+      p_ward_id: wardId.toLowerCase()
+    });
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.warn('Galat fetch detail bed bangsal:', err.message);
+    return null;
+  }
+}
+
+/**
  * Update status bed ke Supabase dengan audit logging
  */
 export async function updateBedStatusDb(bedId, newStatus, actorUsername, actorRole, details = {}) {
+  const wardId = details.ward || details.ward_id || '';
+  const bedCode = details.bed_code || bedId;
+
+  if (wardId && bedCode) {
+    return saveBedPatientDetailsDb(
+      wardId,
+      bedCode,
+      details.ward_name || null,
+      details.class_type || null,
+      newStatus,
+      details,
+      actorUsername,
+      actorRole
+    );
+  }
+
   if (!supabaseClient || !connectionState.isConnected) {
     return { success: false, offline: true };
   }

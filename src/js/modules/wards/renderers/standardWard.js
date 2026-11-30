@@ -1,12 +1,13 @@
 import { appState, ROLE_META } from '../../../state.js';
 import { showToast } from '../../../ui/toast.js';
 import { updateWardHud, renderSidebarWards } from '../../../ui/navigation.js';
-import { getConnectionState, updateBedStatusDb } from '../../../supabaseClient.js';
+import { getConnectionState, updateBedStatusDb, fetchWardBedsDetailDb } from '../../../supabaseClient.js';
 import { openPatientDrawer, calculateAgeFromBirthDate } from '../patientDetailDrawer.js';
 
 let activeClassFilter = 'ALL';
 let activeViewMode = 'table'; // 'table' | 'grid'
 let patientSearchQuery = '';
+const syncedWards = new Set();
 
 function getTodayDateStr() {
   const now = new Date();
@@ -639,6 +640,37 @@ export function renderStandardWard(ward, container, canEdit, meta) {
 
   // Inisialisasi rekam data tempat tidur
   getWardBedRecords(ward);
+
+  // Sinkronisasi data remote dari Supabase (jika ada data tersimpan di DB)
+  if (!syncedWards.has(ward.id)) {
+    syncedWards.add(ward.id);
+    fetchWardBedsDetailDb(ward.id).then(dbBeds => {
+      if (dbBeds && dbBeds.length > 0) {
+        const records = WARD_BED_RECORDS[ward.id];
+        let changed = false;
+        dbBeds.forEach(dbBed => {
+          const bedCode = dbBed.bed_number;
+          if (records && records[bedCode]) {
+            changed = true;
+            records[bedCode].status = dbBed.status === 'available' ? 'Tersedia' : (dbBed.status === 'occupied' ? 'Terisi' : (dbBed.status === 'reserved' ? 'Inden IGD' : 'Rencana PP'));
+            if (dbBed.patient_mrn) records[bedCode].norm = dbBed.patient_mrn;
+            if (dbBed.patient_name) records[bedCode].name = dbBed.patient_name;
+            if (dbBed.diagnosis) records[bedCode].diag = dbBed.diagnosis;
+            if (dbBed.dpjp) records[bedCode].dpjp = dbBed.dpjp;
+            if (dbBed.patient_details) {
+              Object.assign(records[bedCode], dbBed.patient_details);
+            }
+          }
+        });
+        if (changed) {
+          recalculateWardCounts(ward);
+          renderFilteredBody(ward, container, canEdit, meta);
+          updateWardHud(ward.id);
+          renderSidebarWards();
+        }
+      }
+    }).catch(() => {});
+  }
 
   // 1. Bilah Kontrol: Filter Kelas, Tombol Modal Input Pasien (Kiri), Pencarian Pasien, Ringkasan Status & Toggle View
   const controlBar = document.createElement('div');

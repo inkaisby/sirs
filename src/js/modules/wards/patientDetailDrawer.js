@@ -1,7 +1,7 @@
 import { appState } from '../../state.js';
 import { showToast } from '../../ui/toast.js';
 import { escapeHtml } from '../../ui/sanitize.js';
-import { getConnectionState, updateBedStatusDb } from '../../supabaseClient.js';
+import { getConnectionState, updateBedStatusDb, saveBedPatientDetailsDb } from '../../supabaseClient.js';
 
 let activeDrawerRecord = null;
 let activeDrawerWard = null;
@@ -294,10 +294,10 @@ function renderDrawerDom() {
           <!-- Judul Rekam Medis: No RM, Nama, Bed & Bangsal -->
           <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-hidden text-xs sm:text-sm font-semibold whitespace-nowrap">
             <span class="text-slate-300 text-xs hidden lg:inline">${todayStr}</span>
-            <span class="font-mono font-black text-amber-200 bg-amber-950/60 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0">
+            <span id="drawer-header-norm" class="font-mono font-black text-amber-200 bg-amber-950/60 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0">
               RM: ${escapeHtml(r.norm || 'BELUM TERDAFTAR')}
             </span>
-            <span class="font-bold text-white truncate max-w-[120px] sm:max-w-[200px] md:max-w-[260px]">
+            <span id="drawer-header-name" class="font-bold text-white truncate max-w-[120px] sm:max-w-[200px] md:max-w-[260px]">
               ${escapeHtml(r.name || '— Bed Kosong —')}
             </span>
             <span class="text-slate-300 font-medium text-xs hidden sm:inline truncate">
@@ -315,6 +315,12 @@ function renderDrawerDom() {
               : `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`
             }
           </button>
+        </div>
+
+        <!-- Live Autosave Indicator -->
+        <div id="drawer-autosave-indicator" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[10px] font-semibold text-emerald-200 select-none shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="hidden sm:inline">Tersimpan Otomatis</span>
         </div>
 
         <!-- Zoom Controls & Close Button -->
@@ -488,10 +494,13 @@ function renderTabContentHtml(r, ward, canEdit) {
 
           ${canEdit ? `
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span class="text-[11px] text-slate-500 font-medium">Perubahan tersimpan otomatis & tersinkron ke tabel.</span>
+              <span class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                Autosave aktif • Setiap ketikan langsung tersimpan ke database
+              </span>
               <button type="button" class="btn-save-drawer w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs transition shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                Simpan Identitas Pasien
+                Simpan Sekarang
               </button>
             </div>
           ` : ''}
@@ -592,10 +601,14 @@ function renderTabContentHtml(r, ward, canEdit) {
           </div>
 
           ${canEdit ? `
-            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                Autosave aktif • Status kamar &amp; admisi langsung tersimpan
+              </span>
               <button type="button" class="btn-save-drawer w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                Simpan Status Rawat Inap
+                Simpan Sekarang
               </button>
             </div>
           ` : ''}
@@ -682,10 +695,14 @@ function renderTabContentHtml(r, ward, canEdit) {
           </div>
 
           ${canEdit ? `
-            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                Autosave aktif • Diagnosa &amp; terapi medis langsung tersimpan
+              </span>
               <button type="button" class="btn-save-drawer w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                Simpan Data Klinis
+                Simpan Sekarang
               </button>
             </div>
           ` : ''}
@@ -756,10 +773,14 @@ function renderTabContentHtml(r, ward, canEdit) {
           </div>
 
           ${canEdit ? `
-            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                Autosave aktif • Penjaminan &amp; SEP BPJS langsung tersimpan
+              </span>
               <button type="button" class="btn-save-drawer w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                Simpan Penjaminan &amp; SEP
+                Simpan Sekarang
               </button>
             </div>
           ` : ''}
@@ -952,6 +973,64 @@ function bindDrawerEvents(container) {
   // Auto-save & Sinkronisasi input field
   if (canEdit) {
     const contentPanel = container.querySelector('#drawer-tab-content');
+    let autosaveTimer = null;
+
+    const updateAutosaveBadge = (state) => {
+      const badge = container.querySelector('#drawer-autosave-indicator');
+      if (!badge) return;
+      if (state === 'saving') {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-300/40 text-[10px] font-semibold text-amber-200 select-none shadow-2xs transition-all duration-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span class="hidden sm:inline">Menyimpan...</span>`;
+      } else if (state === 'saved') {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-[10px] font-semibold text-emerald-200 select-none shadow-2xs transition-all duration-200';
+        badge.innerHTML = `<svg class="w-3 h-3 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span class="hidden sm:inline">Tersimpan Otomatis</span>`;
+      } else if (state === 'error') {
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-300/40 text-[10px] font-semibold text-rose-200 select-none shadow-2xs transition-all duration-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span class="hidden sm:inline">Tersimpan Offline</span>`;
+      }
+    };
+
+    const syncHeaderTitle = () => {
+      const titleNorm = container.querySelector('#drawer-header-norm');
+      const titleName = container.querySelector('#drawer-header-name');
+      if (titleNorm) titleNorm.textContent = `RM: ${r.norm || 'BELUM TERDAFTAR'}`;
+      if (titleName) titleName.textContent = r.name || '— Bed Kosong —';
+    };
+
+    const executeSave = async (showFeedback = false) => {
+      updateAutosaveBadge('saving');
+      try {
+        await saveBedPatientDetailsDb(
+          ward ? ward.id : '',
+          r.bedCode,
+          ward ? ward.name : '',
+          r.classLabel || r.bedClass,
+          r.status,
+          r,
+          appState.currentNip || 'user',
+          appState.currentRole || 'nurse_ward'
+        );
+        updateAutosaveBadge('saved');
+        syncHeaderTitle();
+        if (typeof activeDrawerOnUpdate === 'function') {
+          activeDrawerOnUpdate(r);
+        }
+        if (showFeedback) {
+          showToast('Data berhasil disimpan ke basis data.', 'success');
+        }
+      } catch (err) {
+        updateAutosaveBadge('error');
+        if (showFeedback) {
+          showToast('Data disimpan secara lokal (offline).', 'info');
+        }
+      }
+    };
+
+    const triggerDebouncedAutosave = (delay = 700) => {
+      updateAutosaveBadge('saving');
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => executeSave(false), delay);
+    };
 
     // Auto-hitung Usia saat Tanggal Lahir diisi atau di-paste
     const tglLahirInput = contentPanel?.querySelector('input[data-drawer-field="tglLahir"]');
@@ -963,9 +1042,7 @@ function bindDrawerEvents(container) {
         if (ageInput) ageInput.value = parsed.ageText;
         r.age = parsed.ageText;
         r.tglLahir = parsed.display;
-        if (typeof activeDrawerOnUpdate === 'function') {
-          activeDrawerOnUpdate(r);
-        }
+        triggerDebouncedAutosave(300);
       }
     };
 
@@ -987,6 +1064,21 @@ function bindDrawerEvents(container) {
     });
 
     contentPanel?.querySelectorAll('input[data-drawer-field], select[data-drawer-field], textarea[data-drawer-field]').forEach(input => {
+      // Event input: tangkap setiap ketikan untuk live autosave ter-debounce
+      input.addEventListener('input', (e) => {
+        const field = e.target.dataset.drawerField;
+        const val = e.target.value.trim();
+        r[field] = val;
+
+        if (field === 'name' && val && r.status === 'Tersedia') {
+          r.status = 'Terisi';
+        }
+
+        syncHeaderTitle();
+        triggerDebouncedAutosave(700);
+      });
+
+      // Event change: segera simpan saat opsi dropdown dipilih atau saat blur
       input.addEventListener('change', async (e) => {
         const field = e.target.dataset.drawerField;
         const val = e.target.value.trim();
@@ -1004,50 +1096,21 @@ function bindDrawerEvents(container) {
           r.lama = '';
         }
 
-        showToast(`Field ${field} berhasil diperbarui.`, 'info');
-
-        const conn = getConnectionState();
-        if (conn.isConnected) {
-          await updateBedStatusDb(r.bedCode, r.status === 'Tersedia' ? 'available' : 'occupied', appState.currentNip, appState.currentRole, {
-            bed_code: r.bedCode,
-            ward: ward ? ward.id : '',
-            patient_name: r.name,
-            diagnosis: r.diag,
-            norm: r.norm,
-            class_type: r.bedClass
-          });
-        }
-
-        if (typeof activeDrawerOnUpdate === 'function') {
-          activeDrawerOnUpdate(r);
-        }
+        syncHeaderTitle();
+        triggerDebouncedAutosave(50);
       });
     });
 
     contentPanel?.querySelectorAll('.btn-save-drawer').forEach(btn => {
       btn.addEventListener('click', async () => {
+        if (autosaveTimer) clearTimeout(autosaveTimer);
+
         contentPanel.querySelectorAll('input[data-drawer-field], select[data-drawer-field], textarea[data-drawer-field]').forEach(inp => {
           const field = inp.dataset.drawerField;
           r[field] = inp.value.trim();
         });
 
-        showToast(`Seluruh data pada tab ${activeTab.toUpperCase()} berhasil disimpan.`, 'success');
-
-        const conn = getConnectionState();
-        if (conn.isConnected) {
-          await updateBedStatusDb(r.bedCode, r.status === 'Tersedia' ? 'available' : 'occupied', appState.currentNip, appState.currentRole, {
-            bed_code: r.bedCode,
-            ward: ward ? ward.id : '',
-            patient_name: r.name,
-            diagnosis: r.diag,
-            norm: r.norm,
-            class_type: r.bedClass
-          });
-        }
-
-        if (typeof activeDrawerOnUpdate === 'function') {
-          activeDrawerOnUpdate(r);
-        }
+        await executeSave(true);
       });
     });
   }
