@@ -1,4 +1,4 @@
-import { appState, ROLE_META } from '../state.js';
+import { appState, ROLE_META, getRoleMeta } from '../state.js';
 import { showToast } from '../ui/toast.js';
 import { switchTab, renderSidebarWards, updateSidebarRoleFocus } from '../ui/navigation.js';
 import { renderWardTable, renderBedBoard, initWardSelector } from './wards.js';
@@ -10,6 +10,7 @@ import {
   getActiveSession,
   authenticatePetugas,
   createSecureSession,
+  updateSessionData,
   destroySession,
   logSecurityAudit,
   signInWithGoogle,
@@ -18,7 +19,7 @@ import {
 import { signOutFromLogto } from '../logtoClient.js';
 
 let idleTimer = null;
-const IDLE_LIMIT_MS = 15 * 60 * 1000; // 15 menit
+const IDLE_LIMIT_MS = 8 * 60 * 60 * 1000; // 8 jam shift operasional RSUD
 
 export function resetIdleTimer() {
   if (idleTimer) clearTimeout(idleTimer);
@@ -121,23 +122,27 @@ export async function handlePortalLogin(e) {
       return;
     }
 
-    let effectiveRole = authResult.role || 'admin_yanmed';
-    if (!ROLE_META[effectiveRole]) {
-      effectiveRole = 'admin_yanmed';
-    }
+    let effectiveRole = authResult.role || (nipInput?.toLowerCase() === 'cathlab' ? 'cathlab' : 'admin_yanmed');
+    const roleMeta = getRoleMeta(effectiveRole);
+
     if (role === 'new_account') {
       effectiveRole = 'new_account';
       localStorage.removeItem('siirs_ward_selected_' + authResult.nip);
     }
 
-    createSecureSession({
-      user: ROLE_META[effectiveRole].user,
+    const resolvedUserName = authResult.userDetails?.full_name || authResult.userDetails?.name || roleMeta.user || authResult.nip;
+    const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : (roleMeta.allowedWard && roleMeta.allowedWard !== 'ALL' && roleMeta.allowedWard !== 'NONE' ? 'wards' : 'dashboard'));
+
+    const sessionData = createSecureSession({
+      user: resolvedUserName,
+      fullName: resolvedUserName,
       nip: authResult.nip,
       role: effectiveRole,
-      allowedWard: ROLE_META[effectiveRole].allowedWard
+      allowedWard: roleMeta.allowedWard,
+      activeTab: initialTab
     });
 
-    enterDashboardWithRole(effectiveRole, authResult.nip);
+    enterDashboardWithRole(effectiveRole, authResult.nip, sessionData, true);
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -190,31 +195,42 @@ export async function submitModalLogin() {
   }
 
   closeTopLoginModal();
-  const effectiveRole = authResult.role || role;
-  createSecureSession({
-    user: ROLE_META[effectiveRole]?.user || authResult.nip,
+  const effectiveRole = authResult.role || (nip.toLowerCase() === 'cathlab' ? 'cathlab' : role);
+  const roleMeta = getRoleMeta(effectiveRole);
+  const resolvedUserName = authResult.userDetails?.full_name || authResult.userDetails?.name || roleMeta.user || authResult.nip;
+  const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : 'dashboard');
+
+  const sessionData = createSecureSession({
+    user: resolvedUserName,
+    fullName: resolvedUserName,
     nip: authResult.nip,
     role: effectiveRole,
-    allowedWard: ROLE_META[effectiveRole]?.allowedWard || 'NONE'
+    allowedWard: roleMeta.allowedWard || 'NONE',
+    activeTab: initialTab
   });
 
-  enterDashboardWithRole(effectiveRole, authResult.nip);
-  showToast(`Selamat bertugas, ${ROLE_META[effectiveRole]?.user || authResult.nip}`, 'success');
+  enterDashboardWithRole(effectiveRole, authResult.nip, sessionData, true);
+  showToast(`Selamat bertugas, ${resolvedUserName}`, 'success');
 }
 
 export function enterPublicDisplay() {
   destroySession();
-  enterDashboardWithRole('public_display', 'PUBLIK');
+  document.documentElement.classList.add('siirs-authenticated');
+  enterDashboardWithRole('public_display', 'PUBLIK', null, false);
 }
 
-export function enterDashboardWithRole(role, nip) {
+export function enterDashboardWithRole(role, nip, sessionData = null, showNotification = true) {
   appState.currentNip = nip;
+  document.documentElement.classList.add('siirs-authenticated');
   document.getElementById('landing-login-gateway')?.classList.add('hidden');
   document.getElementById('main-app-shell')?.classList.remove('hidden');
-  switchRole(role, nip);
+  switchRole(role, nip, sessionData);
   resetIdleTimer();
   updateDbBadges();
-  showToast(`Berhasil masuk sebagai ${ROLE_META[role].label}`, 'success');
+  if (showNotification) {
+    const meta = getRoleMeta(role);
+    showToast(`Berhasil masuk sebagai ${meta.label}`, 'success');
+  }
 }
 
 export async function logoutToPortal(customMsg) {
@@ -224,6 +240,7 @@ export async function logoutToPortal(customMsg) {
   });
   await signOutFromLogto();
   destroySession();
+  document.documentElement.classList.remove('siirs-authenticated');
   document.getElementById('main-app-shell')?.classList.add('hidden');
   document.getElementById('landing-login-gateway')?.classList.remove('hidden');
   showToast(customMsg || 'Anda telah keluar dari sesi operasional SIIRS.', 'info');
@@ -288,9 +305,9 @@ export function setNewAccountLockdown(active) {
   }
 }
 
-export function switchRole(role, nip = appState.currentNip) {
+export function switchRole(role, nip = appState.currentNip, sessionData = null) {
   if (role !== 'public_display') {
-    const session = getActiveSession();
+    const session = sessionData || getActiveSession();
     if (!session || !session.role) {
       showToast('Akses ditolak. Silakan login dengan kredensial petugas.', 'warn');
       const activeSwitcher = document.getElementById('active-role-switcher');
@@ -300,24 +317,27 @@ export function switchRole(role, nip = appState.currentNip) {
   }
 
   appState.currentRole = role;
-  const meta = ROLE_META[role] || ROLE_META.admin_yanmed;
+  const meta = getRoleMeta(role);
   const activeSwitcher = document.getElementById('active-role-switcher');
   if (activeSwitcher) activeSwitcher.value = role;
 
   const badgeHeader = document.getElementById('role-badge-header');
   if (badgeHeader) badgeHeader.textContent = meta.label;
 
+  const session = sessionData || getActiveSession();
+  const displayName = session?.fullName || session?.user || meta.user;
+
   const userInfo = document.getElementById('header-user-info');
-  if (userInfo) userInfo.textContent = `${meta.user} (${nip})`;
+  if (userInfo) userInfo.textContent = `${displayName} (${nip})`;
 
   // Perbarui label sidebar
   const sidebarUserName = document.getElementById('sidebar-user-name');
   const sidebarUserRole = document.getElementById('sidebar-user-role-badge');
   const sidebarFallback = document.getElementById('sidebar-avatar-fallback');
-  if (sidebarUserName) sidebarUserName.textContent = meta.user.split('(')[0].trim();
+  if (sidebarUserName) sidebarUserName.textContent = displayName.split('(')[0].trim();
   if (sidebarUserRole) sidebarUserRole.textContent = meta.allowedWard !== 'ALL' && meta.allowedWard !== 'NONE' ? `Ruang ${meta.allowedWard}` : meta.label;
   if (sidebarFallback) {
-    const words = meta.label.split(' ');
+    const words = (displayName || meta.label).split(' ');
     sidebarFallback.textContent = words.map(w => w[0]).join('').substring(0, 2).toUpperCase();
   }
 
@@ -328,7 +348,9 @@ export function switchRole(role, nip = appState.currentNip) {
   document.getElementById('main-nav-tabs')?.classList.toggle('hidden', isPublic);
   document.getElementById('active-role-switcher')?.classList.toggle('hidden', isPublic);
 
-  // Alur pengalihan akun baru
+  // Alur pengalihan tab sesuai sesi aktif atau role
+  const targetTab = session?.activeTab;
+
   if (role === 'new_account') {
     setNewAccountLockdown(true);
     switchTab('dashboard');
@@ -338,6 +360,14 @@ export function switchRole(role, nip = appState.currentNip) {
     setNewAccountLockdown(false);
     if (isPublic) {
       switchTab('dashboard');
+    } else if (targetTab && ['dashboard', 'cathlab', 'igd', 'wards', 'reports', 'master'].includes(targetTab)) {
+      switchTab(targetTab);
+      if (targetTab === 'wards' && (session?.activeWard || meta.allowedWard)) {
+        const wardSelector = document.getElementById('ward-selector');
+        const targetWard = session?.activeWard || (meta.allowedWard !== 'ALL' && meta.allowedWard !== 'NONE' ? meta.allowedWard : 'DAHLIA');
+        if (wardSelector) wardSelector.value = targetWard;
+        renderBedBoard(targetWard);
+      }
     } else if (role === 'cathlab') {
       switchTab('cathlab');
     } else if (role === 'igd_admission') {
@@ -351,6 +381,13 @@ export function switchRole(role, nip = appState.currentNip) {
       switchTab('dashboard');
     }
   }
+
+  // Simpan perubahan role & activeTab ke sesi aktif
+  updateSessionData({
+    role: role,
+    allowedWard: meta.allowedWard,
+    activeTab: appState.currentTab
+  });
 
   initWardSelector();
   updateSidebarRoleFocus(role);

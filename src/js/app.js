@@ -184,22 +184,36 @@ async function initApp() {
   initIdleTimerWatcher();
   initClipboardPasteListener();
 
-  // 2. Perbarui label target database di kartu login
+  // 2. Pemulihan Sesi Instan (Prioritas Nol-Detik: Mencegah Flash ke Portal Login)
+  const existingSession = getActiveSession();
+  if (existingSession && existingSession.role) {
+    appState.currentRole = existingSession.role;
+    appState.currentNip = existingSession.nip;
+    if (existingSession.activeTab) {
+      appState.currentTab = existingSession.activeTab;
+    } else if (existingSession.role === 'cathlab') {
+      appState.currentTab = 'cathlab';
+    }
+    enterDashboardWithRole(existingSession.role, existingSession.nip, existingSession, false);
+  }
+
+  // 3. Perbarui label target database di kartu login
   const labelTarget = document.getElementById('label-db-target');
   if (labelTarget) {
     labelTarget.textContent = SIIRS_CONFIG.dbTarget === 'local' ? 'DB: Docker (54321)' : 'DB: Cloud Supabase';
   }
 
-  // 3. Render awal komponen tabel dan denah
+  // 4. Render awal komponen tabel dan denah sesuai peran aktif
   initWardSelector();
   updateSidebarRoleFocus(appState.currentRole);
   renderWardTable();
   renderIgdQueue();
-  renderBedBoard('DAHLIA');
+  const initialWard = existingSession?.activeWard || 'DAHLIA';
+  renderBedBoard(initialWard);
   loadSavedAvatar(appState.currentNip);
   updateDbBadges();
 
-  // 4. Hubungkan ke Supabase (Docker lokal atau Cloud)
+  // 5. Hubungkan ke Supabase (Docker lokal atau Cloud) secara asinkron di latar belakang
   try {
     await initSupabase();
     updateDbBadges();
@@ -207,7 +221,7 @@ async function initApp() {
     console.warn('Inisialisasi Supabase gagal, menggunakan mode mandiri:', err);
   }
 
-  // 5. Cek sesi Google OAuth yang kembali dari alur autentikasi Supabase
+  // 6. Cek sesi Google OAuth yang kembali dari alur autentikasi Supabase
   try {
     const googleUser = await handleGoogleOAuthCallback();
     if (googleUser && googleUser.role) {
@@ -217,14 +231,15 @@ async function initApp() {
         effectiveRole = 'new_account';
       }
 
-      createSecureSession({
+      const sessionData = createSecureSession({
         user: googleUser.user,
+        fullName: googleUser.user,
         nip: googleUser.nip,
         role: effectiveRole,
         allowedWard: ROLE_META[effectiveRole]?.allowedWard || 'NONE',
         authProvider: 'GOOGLE_SUPABASE'
       });
-      enterDashboardWithRole(effectiveRole, googleUser.nip);
+      enterDashboardWithRole(effectiveRole, googleUser.nip, sessionData, true);
       showToast(`Berhasil masuk dengan Google: ${googleUser.user}`, 'success');
       return;
     }
@@ -232,7 +247,7 @@ async function initApp() {
     console.warn('Google auth check error:', gErr);
   }
 
-  // 6. Deteksi parameter URL untuk kemudahan pengisian NIP login (tanpa bypass kata sandi)
+  // 7. Deteksi parameter URL untuk kemudahan pengisian NIP login (tanpa bypass kata sandi)
   const urlParams = new URLSearchParams(window.location.search);
   const requestedLogin = urlParams.get('login');
   if (requestedLogin) {
@@ -241,13 +256,6 @@ async function initApp() {
       nipInput.value = requestedLogin;
       document.getElementById('login-password')?.focus();
     }
-  }
-
-  // 7. Periksa pemulihan sesi aktif yang valid
-  const existingSession = getActiveSession();
-  if (existingSession && existingSession.role) {
-    enterDashboardWithRole(existingSession.role, existingSession.nip);
-    showToast(`Sesi aktif dipulihkan: ${existingSession.user}`, 'info');
   }
 }
 

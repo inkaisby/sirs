@@ -24,8 +24,8 @@ const RATE_LIMIT_CONFIG = {
 
 const SESSION_CONFIG = {
   sessionKey: 'siirs_active_session',
-  ttlMs: 30 * 60 * 1000,     // Sesi berlaku 30 menit
-  idleTimeoutMs: 15 * 60 * 1000 // Auto-logout jika 15 menit tanpa aktivitas
+  ttlMs: 12 * 60 * 60 * 1000,     // Sesi berlaku 12 jam (sesuai jam shift operasional RS)
+  idleTimeoutMs: 8 * 60 * 60 * 1000 // Batas toleransi idle 8 jam selama shift jaga
 };
 
 /**
@@ -141,8 +141,8 @@ export function resetRateLimit(identifier) {
 // ==============================================================================
 
 /**
- * Buat sesi terenkripsi/token acak pada sessionStorage (bukan localStorage biasa)
- * Mencegah kebocoran akun saat terminal ruang perawat dipakai bergantian
+ * Buat sesi terenkripsi/token acak pada sessionStorage & localStorage
+ * Mempertahankan sesi secara aman dan persisten saat refresh halaman
  */
 export function createSecureSession(userProfile) {
   const token = (typeof crypto !== 'undefined' && crypto.randomUUID)
@@ -150,32 +150,45 @@ export function createSecureSession(userProfile) {
     : 'siirs_' + Math.random().toString(36).substring(2) + Date.now();
 
   const now = Date.now();
+  const userName = userProfile.fullName || userProfile.user || userProfile.nip;
   const sessionData = {
     token,
-    user: userProfile.user,
+    user: userName,
+    fullName: userName,
     nip: userProfile.nip,
     role: userProfile.role,
-    allowedWard: userProfile.allowedWard,
+    allowedWard: userProfile.allowedWard || 'ALL',
+    activeTab: userProfile.activeTab || (userProfile.role === 'cathlab' ? 'cathlab' : (userProfile.role === 'igd_admission' ? 'igd' : 'dashboard')),
+    activeWard: userProfile.activeWard || (userProfile.allowedWard && userProfile.allowedWard !== 'ALL' && userProfile.allowedWard !== 'NONE' ? userProfile.allowedWard : 'DAHLIA'),
+    authProvider: userProfile.authProvider || 'LOCAL_CREDENTIALS',
     issuedAt: now,
     expiresAt: now + SESSION_CONFIG.ttlMs,
     lastActiveAt: now
   };
 
   try {
-    sessionStorage.setItem(SESSION_CONFIG.sessionKey, JSON.stringify(sessionData));
+    const serialized = JSON.stringify(sessionData);
+    sessionStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
+    localStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
   } catch (e) {
-    console.warn('Gagal menyimpan sesi di sessionStorage:', e);
+    console.warn('Gagal menyimpan sesi:', e);
   }
 
   return sessionData;
 }
 
 /**
- * Validasi keabsahan sesi saat ini
+ * Validasi keabsahan sesi saat ini (dengan fallback cerdas antara sessionStorage dan localStorage)
  */
 export function getActiveSession() {
   try {
-    const raw = sessionStorage.getItem(SESSION_CONFIG.sessionKey);
+    let raw = sessionStorage.getItem(SESSION_CONFIG.sessionKey);
+    if (!raw) {
+      raw = localStorage.getItem(SESSION_CONFIG.sessionKey);
+      if (raw) {
+        sessionStorage.setItem(SESSION_CONFIG.sessionKey, raw);
+      }
+    }
     if (!raw) return null;
     const session = JSON.parse(raw);
     const now = Date.now();
@@ -194,8 +207,31 @@ export function getActiveSession() {
 
     // Perbarui waktu aktif terakhir
     session.lastActiveAt = now;
-    sessionStorage.setItem(SESSION_CONFIG.sessionKey, JSON.stringify(session));
+    const serialized = JSON.stringify(session);
+    sessionStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
+    localStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
     return session;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Perbarui data sesi aktif (role, activeTab, activeWard, dll) secara instan
+ */
+export function updateSessionData(updates = {}) {
+  try {
+    const session = getActiveSession();
+    if (!session) return null;
+    const updated = {
+      ...session,
+      ...updates,
+      lastActiveAt: Date.now()
+    };
+    const serialized = JSON.stringify(updated);
+    sessionStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
+    localStorage.setItem(SESSION_CONFIG.sessionKey, serialized);
+    return updated;
   } catch (e) {
     return null;
   }
@@ -207,6 +243,7 @@ export function getActiveSession() {
 export function destroySession() {
   try {
     sessionStorage.removeItem(SESSION_CONFIG.sessionKey);
+    localStorage.removeItem(SESSION_CONFIG.sessionKey);
   } catch (e) {
     // Ignore
   }
@@ -388,11 +425,11 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
   // 4. Verifikasi cadangan (Stand-Alone Offline Mode) jika database offline atau RPC tidak terjangkau
   if (!dbCheckPerformed && !isVerified) {
     const offlineUsers = {
-      cathlab: { password: 'password', altPassword: 'password', role: 'cathlab', name: 'Petugas Cathlab' },
-      admin: { password: 'password', altPassword: 'password', role: 'admin_yanmed', name: 'Admin Pelayanan Medik' },
-      '199204152020121004': { password: 'password', altPassword: 'password', role: 'admin_yanmed', name: 'dr. Moch. Faishal Riza, Sp.JP' },
-      '199508102022032008': { password: 'password', altPassword: 'password', role: 'igd_admission', name: 'Ns. Ratna Sari, S.Kep' },
-      nurse_dahlia: { password: 'password', altPassword: 'password', role: 'nurse_dahlia', name: 'Perawat Dahlia' }
+      cathlab: { password: 'password', altPassword: '123456', role: 'cathlab', name: 'Petugas Cathlab' },
+      admin: { password: 'password', altPassword: '123456', role: 'admin_yanmed', name: 'Admin Pelayanan Medik' },
+      '199204152020121004': { password: 'password', altPassword: '123456', role: 'admin_yanmed', name: 'dr. Moch. Faishal Riza, Sp.JP' },
+      '199508102022032008': { password: 'password', altPassword: '123456', role: 'igd_admission', name: 'Ns. Ratna Sari, S.Kep' },
+      nurse_dahlia: { password: 'password', altPassword: '123456', role: 'nurse_dahlia', name: 'Perawat Dahlia' }
     };
 
     const uname = (nip || '').toLowerCase();

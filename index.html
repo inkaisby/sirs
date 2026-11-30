@@ -13,6 +13,36 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Instant Session Guard: Mencegah flash ke portal login saat refresh jika sesi sudah aktif -->
+  <script>
+    (function() {
+      try {
+        var key = 'siirs_active_session';
+        var raw = sessionStorage.getItem(key) || localStorage.getItem(key);
+        if (raw) {
+          var sess = JSON.parse(raw);
+          var now = Date.now();
+          if (sess && sess.role && now <= (sess.expiresAt || Infinity)) {
+            sess.lastActiveAt = now;
+            sessionStorage.setItem(key, JSON.stringify(sess));
+            localStorage.setItem(key, JSON.stringify(sess));
+            document.documentElement.classList.add('siirs-authenticated');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Instant Zero-Flicker Guard */
+    html.siirs-authenticated #landing-login-gateway {
+      display: none !important;
+    }
+    html.siirs-authenticated #main-app-shell {
+      display: flex !important;
+    }
+  </style>
+
   <script>
     tailwind.config = {
       theme: {
@@ -160,6 +190,39 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900 pb-16 sm:pb-8 transition-colors duration-300 min-h-screen flex flex-col overflow-x-hidden">
+  <script>
+    // Prefill data pengguna dan status login segera saat DOM dimuat
+    (function() {
+      try {
+        var key = 'siirs_active_session';
+        var raw = sessionStorage.getItem(key) || localStorage.getItem(key);
+        if (raw) {
+          var sess = JSON.parse(raw);
+          var now = Date.now();
+          if (sess && sess.role && now <= (sess.expiresAt || Infinity)) {
+            window.__SIIRS_PRELOAD_SESSION__ = sess;
+            document.addEventListener('DOMContentLoaded', function() {
+              var nameEl = document.getElementById('header-user-info');
+              var roleBadge = document.getElementById('role-badge-header');
+              var sideName = document.getElementById('sidebar-user-name');
+              var sideRole = document.getElementById('sidebar-user-role-badge');
+              var switcher = document.getElementById('active-role-switcher');
+              var dName = sess.fullName || sess.user || sess.nip;
+              if (nameEl) nameEl.textContent = dName + ' (' + sess.nip + ')';
+              if (roleBadge) {
+                roleBadge.textContent = sess.role === 'cathlab' ? 'Cathlab' : (sess.role === 'admin_yanmed' ? 'Admin Yanmed' : sess.role);
+              }
+              if (sideName) sideName.textContent = dName.split('(')[0].trim();
+              if (sideRole) {
+                sideRole.textContent = sess.allowedWard && sess.allowedWard !== 'ALL' && sess.allowedWard !== 'NONE' ? 'Ruang ' + sess.allowedWard : (sess.role === 'cathlab' ? 'Cathlab' : 'Petugas Jaga');
+              }
+              if (switcher) switcher.value = sess.role;
+            });
+          }
+        }
+      } catch(e) {}
+    })();
+  </script>
 
   <!-- Toast Notification Container (Pengganti alert()) -->
   <div id="toast-container" class="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2.5 max-w-md w-full px-4 pointer-events-none"></div>
@@ -567,12 +630,12 @@
                 <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">SIIRS RSUD Dr. M. Soewandhie</h1>
                 <span id="role-badge-header" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">Admin Yanmed</span>
                 <span id="header-db-pill" onclick="checkDbConnection()" class="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer" title="Status Basis Data (Klik untuk periksa ulang)">🔄 Memeriksa DB...</span>
-                <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200" title="Keamanan Sesi Aktif">
+                <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200" title="Keamanan Sesi Shift Jaga Aktif">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  Auto-Lock 15m
+                  Sesi Jaga Aktif
                 </span>
               </div>
-              <p class="text-[11px] text-slate-500">Sistem Informasi Integrasi • <span id="header-user-info" class="font-semibold text-slate-700">Pelayanan Medik</span></p>
+              <p class="text-[11px] text-slate-500">Sistem Informasi Integrasi • <span id="header-user-info" class="font-semibold text-slate-700">Petugas Jaga</span></p>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import { appState, ROLE_META, WARDS_DATA } from '../state.js';
 import { showToast } from './toast.js';
 import { WARD_CATEGORIES } from '../modules/wards.js';
+import { updateSessionData } from '../supabaseClient.js';
 
 export function toggleSidebarCollapse() {
   appState.isSidebarCollapsed = !appState.isSidebarCollapsed;
@@ -171,6 +172,8 @@ export function updateWardHud(wardId) {
   const meta = ROLE_META[appState.currentRole] || ROLE_META.admin_yanmed;
   const canEdit = meta.allowedWard === 'ALL' || meta.allowedWard === ward.id;
 
+  updateSessionData({ activeWard: ward.id });
+
   const cat = WARD_CATEGORIES?.[ward.id] || 'standard';
   const prefix = cat === 'intensive'
     ? 'Unit Perawatan Intensif'
@@ -195,6 +198,7 @@ export function updateWardHud(wardId) {
 
 export function switchTab(tabName) {
   appState.currentTab = tabName;
+  updateSessionData({ activeTab: tabName });
   ['dashboard', 'cathlab', 'igd', 'wards', 'reports', 'master'].forEach(t => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tabName);
   });
