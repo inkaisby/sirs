@@ -1,0 +1,7 @@
+src/
+sql/
+docs/
+*.bat
+CONTEXT_SIIRS.md
+README.md
+node_modules/
