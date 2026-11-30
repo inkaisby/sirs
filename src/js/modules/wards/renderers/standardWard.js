@@ -66,6 +66,61 @@ const INDEN_SAMPLES = [
   { norm: '05-47-92', name: 'Tn. Rudi Hartono', age: '61 Th', diag: 'STEMI Inferior Post Trombolisis', pembiayaan: 'BPJS PBI', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Dian Anggraeni', admisi: 'Dewi Sartika', jam: '28/11/2026 12:00:00', asal: 'IGD Triage Bed K6' }
 ];
 
+// Katalog Definisi Tempat Tidur Riil per Bangsal (RSUD Dr. M. Soewandhie)
+export const WARD_SPECIFIC_BEDS = {
+  DAHLIA: [
+    // Kamar 601 - 608: KLS 1 DWS (16 Bed)
+    { room: '601', bedCode: '601 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '601', bedCode: '601 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '602', bedCode: '602 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '602', bedCode: '602 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '603', bedCode: '603 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '603', bedCode: '603 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '604', bedCode: '604 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '604', bedCode: '604 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '605', bedCode: '605 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '605', bedCode: '605 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '606', bedCode: '606 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '606', bedCode: '606 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '607', bedCode: '607 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '607', bedCode: '607 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '608', bedCode: '608 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '608', bedCode: '608 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+
+    // Kamar 609 - 611: KLS 1 ANAK (6 Bed)
+    { room: '609', bedCode: '609 A', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+    { room: '609', bedCode: '609 B', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+    { room: '610', bedCode: '610 A', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+    { room: '610', bedCode: '610 B', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+    { room: '611', bedCode: '611 A', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+    { room: '611', bedCode: '611 B', classType: 'KLS 1 ANAK', classLabel: 'KLS 1 Anak', bedClass: 'KL1_ANAK' },
+
+    // Kamar 612 - 620: KLS 1 DWS (18 Bed)
+    { room: '612', bedCode: '612 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '612', bedCode: '612 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '613', bedCode: '613 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '613', bedCode: '613 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '614', bedCode: '614 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '614', bedCode: '614 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '615', bedCode: '615 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '615', bedCode: '615 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '616', bedCode: '616 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '616', bedCode: '616 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '617', bedCode: '617 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '617', bedCode: '617 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '618', bedCode: '618 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '618', bedCode: '618 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '619', bedCode: '619 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '619', bedCode: '619 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '620', bedCode: '620 A', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+    { room: '620', bedCode: '620 B', classType: 'KLS 1 DWS', classLabel: 'KLS 1 Dewasa', bedClass: 'KL1_DWS' },
+
+    // Kamar 621 - 622: VVIP (2 Bed)
+    { room: '621', bedCode: '621', classType: 'VVIP', classLabel: 'VVIP', bedClass: 'VVIP' },
+    { room: '622', bedCode: '622', classType: 'VVIP', classLabel: 'VVIP', bedClass: 'VVIP' }
+  ]
+};
+
 // In-Memory Reactive Store untuk data tempat tidur & pasien bangsal
 const WARD_BED_RECORDS = {};
 
@@ -75,91 +130,178 @@ const WARD_BED_RECORDS = {};
 function getWardBedRecords(ward) {
   if (!WARD_BED_RECORDS[ward.id]) {
     WARD_BED_RECORDS[ward.id] = {};
-    for (let i = 1; i <= ward.total; i++) {
-      const bedCode = `${ward.id}-${String(i).padStart(2, '0')}`;
-      let bedClass = 'KL3';
-      let classLabel = 'Kelas 3';
-      if (i <= Math.max(1, Math.floor(ward.total * 0.1))) {
-        bedClass = 'VIP';
-        classLabel = 'VIP';
-      } else if (i <= Math.floor(ward.total * 0.35)) {
-        bedClass = 'KL1';
-        classLabel = 'Kelas 1';
-      } else if (i <= Math.floor(ward.total * 0.65)) {
-        bedClass = 'KL2';
-        classLabel = 'Kelas 2';
-      }
+    const specificBeds = WARD_SPECIFIC_BEDS[ward.id];
 
-      let status = 'Tersedia';
-      let p = {
-        norm: '',
-        name: '',
-        age: '',
-        tglLahir: '',
-        jk: 'Laki-laki',
-        diag: '',
-        tglMrs: '',
-        lama: '',
-        pembiayaan: 'BPJS PBI',
-        dari: '',
-        pinru: 'Tidak / Tetap',
-        penerima: '',
-        admisi: '',
-        jam: '00:00:00',
-        asal: ''
-      };
+    if (specificBeds && specificBeds.length > 0) {
+      ward.total = specificBeds.length;
+      specificBeds.forEach((spec, idx) => {
+        const no = idx + 1;
+        const bedCode = spec.bedCode;
+        const bedClass = spec.bedClass;
+        const classLabel = spec.classLabel;
 
-      if (i <= ward.occupied) {
-        const sample = PATIENT_SAMPLES[(i - 1) % PATIENT_SAMPLES.length];
-        status = i % 7 === 0 ? 'Rencana PP' : 'Terisi';
-        p = {
-          norm: sample.norm,
-          name: sample.name,
-          age: sample.age,
-          tglLahir: sample.tglLahir || '',
-          jk: sample.jk || (sample.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
-          diag: sample.diag,
-          tglMrs: sample.tglMrs,
-          lama: sample.lama,
-          pembiayaan: sample.pembiayaan,
-          dari: sample.dari,
-          pinru: i % 7 === 0 ? 'Rencana Pulang (PP)' : sample.pinru,
-          penerima: sample.penerima,
-          admisi: sample.admisi,
-          jam: sample.jam,
-          asal: sample.asal
+        let status = 'Tersedia';
+        let p = {
+          norm: '',
+          name: '',
+          age: '',
+          tglLahir: '',
+          jk: 'Laki-laki',
+          diag: '',
+          tglMrs: '',
+          lama: '',
+          pembiayaan: 'BPJS PBI',
+          dari: '',
+          pinru: 'Tidak / Tetap',
+          penerima: '',
+          admisi: '',
+          jam: '00:00:00',
+          asal: ''
         };
-      } else if (i <= ward.occupied + ward.inden) {
-        const indIdx = (i - ward.occupied - 1) % INDEN_SAMPLES.length;
-        const ind = INDEN_SAMPLES[indIdx];
-        status = 'Inden IGD';
-        p = {
-          norm: ind.norm,
-          name: ind.name,
-          age: ind.age,
-          tglLahir: ind.tglLahir || '',
-          jk: ind.jk || (ind.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
-          diag: ind.diag,
-          tglMrs: '28/11/2026',
-          lama: 'Pro MRS',
-          pembiayaan: ind.pembiayaan,
-          dari: ind.dari,
-          pinru: ind.pinru,
-          penerima: ind.penerima,
-          admisi: ind.admisi,
-          jam: ind.jam,
-          asal: ind.asal
+
+        const targetOccupied = ward.occupied || 28;
+        const targetInden = ward.inden || 4;
+
+        if (no <= targetOccupied) {
+          const sample = PATIENT_SAMPLES[(no - 1) % PATIENT_SAMPLES.length];
+          status = no % 7 === 0 ? 'Rencana PP' : 'Terisi';
+          p = {
+            norm: sample.norm,
+            name: sample.name,
+            age: sample.age,
+            tglLahir: sample.tglLahir || '',
+            jk: sample.jk || (sample.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
+            diag: sample.diag,
+            tglMrs: sample.tglMrs,
+            lama: sample.lama,
+            pembiayaan: sample.pembiayaan,
+            dari: sample.dari,
+            pinru: no % 7 === 0 ? 'Rencana Pulang (PP)' : sample.pinru,
+            penerima: sample.penerima,
+            admisi: sample.admisi,
+            jam: sample.jam,
+            asal: sample.asal
+          };
+        } else if (no <= targetOccupied + targetInden) {
+          const indIdx = (no - targetOccupied - 1) % INDEN_SAMPLES.length;
+          const ind = INDEN_SAMPLES[indIdx];
+          status = 'Inden IGD';
+          p = {
+            norm: ind.norm,
+            name: ind.name,
+            age: ind.age,
+            tglLahir: ind.tglLahir || '',
+            jk: ind.jk || (ind.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
+            diag: ind.diag,
+            tglMrs: '28/11/2026',
+            lama: 'Pro MRS',
+            pembiayaan: ind.pembiayaan,
+            dari: ind.dari,
+            pinru: ind.pinru,
+            penerima: ind.penerima,
+            admisi: ind.admisi,
+            jam: ind.jam,
+            asal: ind.asal
+          };
+        }
+
+        WARD_BED_RECORDS[ward.id][bedCode] = {
+          no,
+          bedCode,
+          room: spec.room,
+          classLabel,
+          bedClass,
+          status,
+          ...p
+        };
+      });
+    } else {
+      for (let i = 1; i <= ward.total; i++) {
+        const bedCode = `${ward.id}-${String(i).padStart(2, '0')}`;
+        let bedClass = 'KL3';
+        let classLabel = 'Kelas 3';
+        if (i <= Math.max(1, Math.floor(ward.total * 0.1))) {
+          bedClass = 'VIP';
+          classLabel = 'VIP';
+        } else if (i <= Math.floor(ward.total * 0.35)) {
+          bedClass = 'KL1';
+          classLabel = 'Kelas 1';
+        } else if (i <= Math.floor(ward.total * 0.65)) {
+          bedClass = 'KL2';
+          classLabel = 'Kelas 2';
+        }
+
+        let status = 'Tersedia';
+        let p = {
+          norm: '',
+          name: '',
+          age: '',
+          tglLahir: '',
+          jk: 'Laki-laki',
+          diag: '',
+          tglMrs: '',
+          lama: '',
+          pembiayaan: 'BPJS PBI',
+          dari: '',
+          pinru: 'Tidak / Tetap',
+          penerima: '',
+          admisi: '',
+          jam: '00:00:00',
+          asal: ''
+        };
+
+        if (i <= ward.occupied) {
+          const sample = PATIENT_SAMPLES[(i - 1) % PATIENT_SAMPLES.length];
+          status = i % 7 === 0 ? 'Rencana PP' : 'Terisi';
+          p = {
+            norm: sample.norm,
+            name: sample.name,
+            age: sample.age,
+            tglLahir: sample.tglLahir || '',
+            jk: sample.jk || (sample.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
+            diag: sample.diag,
+            tglMrs: sample.tglMrs,
+            lama: sample.lama,
+            pembiayaan: sample.pembiayaan,
+            dari: sample.dari,
+            pinru: i % 7 === 0 ? 'Rencana Pulang (PP)' : sample.pinru,
+            penerima: sample.penerima,
+            admisi: sample.admisi,
+            jam: sample.jam,
+            asal: sample.asal
+          };
+        } else if (i <= ward.occupied + ward.inden) {
+          const indIdx = (i - ward.occupied - 1) % INDEN_SAMPLES.length;
+          const ind = INDEN_SAMPLES[indIdx];
+          status = 'Inden IGD';
+          p = {
+            norm: ind.norm,
+            name: ind.name,
+            age: ind.age,
+            tglLahir: ind.tglLahir || '',
+            jk: ind.jk || (ind.name.startsWith('Ny.') ? 'Perempuan' : 'Laki-laki'),
+            diag: ind.diag,
+            tglMrs: '28/11/2026',
+            lama: 'Pro MRS',
+            pembiayaan: ind.pembiayaan,
+            dari: ind.dari,
+            pinru: ind.pinru,
+            penerima: ind.penerima,
+            admisi: ind.admisi,
+            jam: ind.jam,
+            asal: ind.asal
+          };
+        }
+
+        WARD_BED_RECORDS[ward.id][bedCode] = {
+          no: i,
+          bedCode,
+          classLabel,
+          bedClass,
+          status,
+          ...p
         };
       }
-
-      WARD_BED_RECORDS[ward.id][bedCode] = {
-        no: i,
-        bedCode,
-        classLabel,
-        bedClass,
-        status,
-        ...p
-      };
     }
   }
   return WARD_BED_RECORDS[ward.id];
@@ -170,6 +312,7 @@ function getWardBedRecords(ward) {
  */
 function recalculateWardCounts(ward) {
   const beds = Object.values(WARD_BED_RECORDS[ward.id] || {});
+  ward.total = beds.length;
   ward.occupied = beds.filter(b => b.status === 'Terisi' || b.status === 'Rencana PP').length;
   ward.inden = beds.filter(b => b.status === 'Inden IGD').length;
   ward.available = Math.max(0, ward.total - ward.occupied - ward.inden);
@@ -647,12 +790,25 @@ function getWardBedCounts(ward) {
   const records = getWardBedRecords(ward);
   const bedList = Object.values(records || {});
 
+  const byClass = { ALL: bedList.length };
+  const classes = [];
+
+  bedList.forEach(b => {
+    const cKey = b.bedClass || 'OTHER';
+    if (byClass[cKey] === undefined) {
+      byClass[cKey] = 0;
+      classes.push({
+        key: cKey,
+        label: b.classLabel || b.bedClass || 'Lainnya'
+      });
+    }
+    byClass[cKey]++;
+  });
+
   return {
     all: bedList.length,
-    vip: bedList.filter(b => b.bedClass === 'VIP').length,
-    kl1: bedList.filter(b => b.bedClass === 'KL1').length,
-    kl2: bedList.filter(b => b.bedClass === 'KL2').length,
-    kl3: bedList.filter(b => b.bedClass === 'KL3').length,
+    byClass,
+    classes,
     tersedia: bedList.filter(b => b.status === 'Tersedia').length,
     terisi: bedList.filter(b => b.status === 'Terisi').length,
     inden: bedList.filter(b => b.status === 'Inden IGD').length,
@@ -668,16 +824,13 @@ function updateControlBarCounters(ward, bar = null) {
   if (!controlBarEl) return;
   const counts = getWardBedCounts(ward);
 
-  const setFilterCount = (filter, count) => {
-    const el = controlBarEl.querySelector(`[data-filter="${filter}"] .filter-count`);
-    if (el) el.textContent = count;
-  };
+  const elAll = controlBarEl.querySelector('[data-filter="ALL"] .filter-count');
+  if (elAll) elAll.textContent = counts.all;
 
-  setFilterCount('ALL', counts.all);
-  setFilterCount('VIP', counts.vip);
-  setFilterCount('KL1', counts.kl1);
-  setFilterCount('KL2', counts.kl2);
-  setFilterCount('KL3', counts.kl3);
+  counts.classes.forEach(c => {
+    const el = controlBarEl.querySelector(`[data-filter="${c.key}"] .filter-count`);
+    if (el) el.textContent = counts.byClass[c.key] || 0;
+  });
 
   const elTersedia = controlBarEl.querySelector('#count-status-tersedia');
   const elTerisi = controlBarEl.querySelector('#count-status-terisi');
@@ -722,17 +875,26 @@ export function renderStandardWard(ward, container, canEdit, meta) {
               Object.assign(records[bedCode], dbBed.patient_details);
             }
             if (dbBed.class_type) {
-              const ct = String(dbBed.class_type).toUpperCase();
-              if (ct.includes('VIP')) {
+              const ct = String(dbBed.class_type).trim();
+              if (ct === 'KLS 1 DWS' || ct.toUpperCase().includes('DWS') || ct.toLowerCase().includes('dewasa')) {
+                records[bedCode].bedClass = 'KL1_DWS';
+                records[bedCode].classLabel = 'KLS 1 Dewasa';
+              } else if (ct === 'KLS 1 ANAK' || ct.toUpperCase().includes('ANAK')) {
+                records[bedCode].bedClass = 'KL1_ANAK';
+                records[bedCode].classLabel = 'KLS 1 Anak';
+              } else if (ct === 'VVIP' || ct.toUpperCase().includes('VVIP')) {
+                records[bedCode].bedClass = 'VVIP';
+                records[bedCode].classLabel = 'VVIP';
+              } else if (ct === 'VIP' || ct.toUpperCase().includes('VIP')) {
                 records[bedCode].bedClass = 'VIP';
                 records[bedCode].classLabel = 'VIP';
-              } else if (ct.includes('KL1') || ct.includes('1')) {
+              } else if (ct === 'KL1' || ct.includes('1')) {
                 records[bedCode].bedClass = 'KL1';
                 records[bedCode].classLabel = 'Kelas 1';
-              } else if (ct.includes('KL2') || ct.includes('2')) {
+              } else if (ct === 'KL2' || ct.includes('2')) {
                 records[bedCode].bedClass = 'KL2';
                 records[bedCode].classLabel = 'Kelas 2';
-              } else if (ct.includes('KL3') || ct.includes('3')) {
+              } else if (ct === 'KL3' || ct.includes('3')) {
                 records[bedCode].bedClass = 'KL3';
                 records[bedCode].classLabel = 'Kelas 3';
               }
@@ -751,20 +913,24 @@ export function renderStandardWard(ward, container, canEdit, meta) {
 
   const counts = getWardBedCounts(ward);
 
+  // Normalisasi filter kelas jika tidak ada di bangsal aktif
+  if (activeClassFilter !== 'ALL' && !counts.classes.some(c => c.key === activeClassFilter)) {
+    activeClassFilter = 'ALL';
+  }
+
   // 1. Bilah Kontrol: Filter Kelas, Tombol Modal Input Pasien (Kiri), Pencarian Pasien, Ringkasan Status & Toggle View
   const controlBar = document.createElement('div');
   controlBar.id = 'ward-control-bar';
   controlBar.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3';
   controlBar.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- Filter Kelas Perawatan -->
-      <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Filter Kelas Perawatan Dinamis -->
+      <div id="filter-class-container" class="flex items-center gap-1.5 flex-wrap">
         <span class="text-xs font-bold text-slate-500 mr-1">Filter Kelas:</span>
         <button type="button" data-filter="ALL" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'ALL' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Semua : <span class="filter-count font-extrabold">${counts.all}</span></button>
-        <button type="button" data-filter="VIP" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'VIP' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">VIP : <span class="filter-count font-extrabold">${counts.vip}</span></button>
-        <button type="button" data-filter="KL1" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL1' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 1 : <span class="filter-count font-extrabold">${counts.kl1}</span></button>
-        <button type="button" data-filter="KL2" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL2' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 2 : <span class="filter-count font-extrabold">${counts.kl2}</span></button>
-        <button type="button" data-filter="KL3" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL3' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 3 : <span class="filter-count font-extrabold">${counts.kl3}</span></button>
+        ${counts.classes.map(c => `
+          <button type="button" data-filter="${c.key}" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === c.key ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${c.label} : <span class="filter-count font-extrabold">${counts.byClass[c.key] || 0}</span></button>
+        `).join('')}
       </div>
 
       <!-- Mode Tampilan: Tabel vs Grid -->
@@ -843,11 +1009,10 @@ function renderFilteredBody(ward, container, canEdit, meta) {
   wrapper.innerHTML = '';
 
   const records = getWardBedRecords(ward);
+  const bedList = Object.values(records || {});
   const rows = [];
 
-  for (let i = 1; i <= ward.total; i++) {
-    const bedCode = `${ward.id}-${String(i).padStart(2, '0')}`;
-    const r = records[bedCode];
+  for (const r of bedList) {
     if (!r) continue;
 
     if (activeClassFilter !== 'ALL' && activeClassFilter !== r.bedClass) {
@@ -1094,7 +1259,8 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
   });
 
   const tbody = tableCard.querySelector('#ward-patient-table-tbody');
-  rows.forEach((r) => {
+  rows.forEach((r, idx) => {
+    const rowNo = idx + 1;
     const isOccupied = r.status === 'Terisi';
     const isInden = r.status === 'Inden IGD';
     const isRencanaPp = r.status === 'Rencana PP';
@@ -1123,7 +1289,7 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
     tr.innerHTML = `
       <!-- 1. No (Sticky Left: 0) -->
       <td class="py-2.5 px-2 text-center sticky left-0 z-20 bg-white group-hover:bg-blue-50 transition border-r border-slate-200/80 font-bold text-slate-500 w-12 min-w-[48px] max-w-[48px] whitespace-nowrap">
-        ${r.no}
+        ${rowNo}
       </td>
 
       <!-- 2. No. Kamar (Sticky Left: 48px) -->

@@ -5,7 +5,7 @@
 
 export const INITIAL_WARDS_DATA = [
   { id: 'IGD', name: 'IGD & TRIAGE', category: 'standard', total: 24, occupied: 18, inden: 4, prereferral: 1, available: 2 },
-  { id: 'DAHLIA', name: 'DAHLIA', category: 'standard', total: 28, occupied: 22, inden: 3, prereferral: 0, available: 3 },
+  { id: 'DAHLIA', name: 'DAHLIA', category: 'standard', total: 42, occupied: 29, inden: 4, prereferral: 0, available: 9 },
   { id: 'MAWAR', name: 'MAWAR', category: 'standard', total: 24, occupied: 19, inden: 2, prereferral: 0, available: 3 },
   { id: 'MELATI', name: 'MELATI', category: 'standard', total: 26, occupied: 21, inden: 1, prereferral: 0, available: 4 },
   { id: 'WIJAYA_KUSUMA', name: 'WIJAYA KUSUMA', category: 'standard', total: 30, occupied: 24, inden: 2, prereferral: 0, available: 4 },
