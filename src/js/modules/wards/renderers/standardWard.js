@@ -3,6 +3,13 @@ import { showToast } from '../../../ui/toast.js';
 import { updateWardHud, renderSidebarWards } from '../../../ui/navigation.js';
 import { getConnectionState, updateBedStatusDb, fetchWardBedsDetailDb } from '../../../supabaseClient.js';
 import { openPatientDrawer, calculateAgeFromBirthDate, calculateLengthOfStay } from '../patientDetailDrawer.js';
+import {
+  COLUMN_DEFINITIONS,
+  getWardTableSchema,
+  getWardColumnDefinitions,
+  calculateTableMinWidth
+} from '../schemas/wardTableSchemas.js';
+import { openPhonebookModal } from '../phonebookModal.js';
 
 /**
  * Mengambil daftar seluruh ruangan dari Master Ruangan
@@ -478,6 +485,53 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
   const todayDate = getTodayDateStr();
   const nowDateTime = getNowDateTimeStr();
 
+  // Skema dinamis kolom ruangan aktif
+  const activeColKeys = getWardTableSchema(ward.id, ward.category);
+  const standardModalKeys = ['no', 'bedCode', 'norm', 'status', 'name', 'tglLahir', 'age', 'jk', 'diag', 'tglMrs', 'lama', 'pembiayaan', 'dari', 'pinru', 'penerima', 'admisi', 'jam', 'asal'];
+  const extraColKeys = activeColKeys.filter(k => !standardModalKeys.includes(k));
+
+  let extraFieldsHtml = '';
+  if (extraColKeys.length > 0) {
+    const fields = extraColKeys.map(k => {
+      const col = COLUMN_DEFINITIONS[k];
+      if (!col) return '';
+      if (col.type === 'select_ventilator' || col.type === 'select_custom') {
+        const opts = col.options || [];
+        return `
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              ${col.label}
+            </label>
+            <select id="modal-inp-${col.key}" data-modal-field="${col.key}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition cursor-pointer outline-none">
+              <option value="">— Pilih ${col.label} —</option>
+              ${opts.map(o => `<option value="${o}">${o}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+      return `
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+            ${col.label}
+          </label>
+          <input type="text" id="modal-inp-${col.key}" data-modal-field="${col.key}" placeholder="${col.placeholder || col.label}..." class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition outline-none" />
+        </div>
+      `;
+    }).join('');
+
+    extraFieldsHtml = `
+      <div class="sm:col-span-2 lg:col-span-4 border-t border-slate-200/90 pt-3 mt-1">
+        <div class="flex items-center gap-2 mb-2.5">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+          <span class="text-[11px] font-bold text-slate-800 uppercase tracking-wider">Parameter Khusus Ruang ${ward.name}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          ${fields}
+        </div>
+      </div>
+    `;
+  }
+
   // Susun daftar bed: urutkan bed Tersedia di posisi teratas sebagai rekomendasi
   const sortedBeds = [...bedList].sort((a, b) => {
     if (a.status === 'Tersedia' && b.status !== 'Tersedia') return -1;
@@ -693,6 +747,8 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
                 </label>
                 <input type="text" id="modal-inp-asal" placeholder="Contoh: IGD Triage Bed K1 / Poli Spesialis Rawat Jalan" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition outline-none" />
               </div>
+
+              ${extraFieldsHtml}
             </div>
 
           </div>
@@ -762,6 +818,12 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
       form.querySelector('#modal-inp-jam').value = r.jam || getNowDateTimeStr();
       form.querySelector('#modal-inp-asal').value = r.asal || '';
       form.querySelector('#modal-inp-status').value = r.status || 'Terisi';
+
+      // Isi kolom parameter khusus ruangan jika ada
+      form.querySelectorAll('[data-modal-field]').forEach(el => {
+        const k = el.dataset.modalField;
+        el.value = (r && r[k]) || '';
+      });
     } else {
       form.querySelector('#modal-inp-norm').value = '';
       form.querySelector('#modal-inp-name').value = '';
@@ -770,6 +832,11 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
       form.querySelector('#modal-inp-jk').value = 'Laki-laki';
       form.querySelector('#modal-inp-diag').value = '';
       form.querySelector('#modal-inp-status').value = 'Terisi';
+
+      // Kosongkan kolom parameter khusus ruangan jika ada
+      form.querySelectorAll('[data-modal-field]').forEach(el => {
+        el.value = '';
+      });
     }
   };
 
@@ -832,6 +899,9 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
     form.querySelector('#modal-inp-lama').value = '1 Hari';
     form.querySelector('#modal-inp-dari').value = 'IGD P1';
     form.querySelector('#modal-inp-jam').value = getNowDateTimeStr();
+    form.querySelectorAll('[data-modal-field]').forEach(el => {
+      el.value = '';
+    });
   });
 
   // Event saat pilihan nomor bed diubah
@@ -886,6 +956,12 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
     r.jam = form.querySelector('#modal-inp-jam')?.value.trim() || getNowDateTimeStr();
     r.asal = form.querySelector('#modal-inp-asal')?.value.trim() || '';
     r.status = form.querySelector('#modal-inp-status')?.value || 'Terisi';
+
+    // Simpan semua parameter dinamis ruangan aktif
+    form.querySelectorAll('[data-modal-field]').forEach(el => {
+      const k = el.dataset.modalField;
+      r[k] = el.value.trim();
+    });
 
     recalculateWardCounts(ward);
 
@@ -1075,10 +1151,18 @@ export function renderStandardWard(ward, container, canEdit, meta) {
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-      <!-- Bilah Pencarian Pasien -->
-      <div class="relative flex-1 min-w-[280px] max-w-md">
-        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input type="text" id="ward-patient-search" value="${patientSearchQuery}" placeholder="Cari nama pasien, diagnosa, kamar..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+      <!-- Bilah Pencarian Pasien & Tombol Daftar Telp -->
+      <div class="flex items-center gap-2 flex-1 min-w-[280px] max-w-lg">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="ward-patient-search" value="${patientSearchQuery}" placeholder="Cari nama pasien, diagnosa, kamar..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 font-medium" />
+        </div>
+
+        <!-- Tombol Span Daftar Telp -->
+        <span role="button" id="btn-ward-phonebook" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100/90 active:bg-sky-200 text-sky-800 font-bold text-xs cursor-pointer transition shadow-2xs select-none shrink-0" title="Buka Daftar Telepon &amp; Ekstensi Unit RS">
+          <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          <span>Daftar Telp</span>
+        </span>
       </div>
 
       <!-- Indikator Status Warna -->
@@ -1115,6 +1199,11 @@ export function renderStandardWard(ward, container, canEdit, meta) {
   searchInput?.addEventListener('input', (e) => {
     patientSearchQuery = e.target.value.toLowerCase().trim();
     renderFilteredBody(ward, container, canEdit, meta);
+  });
+
+  // Event handler buka buku telepon
+  controlBar.querySelector('#btn-ward-phonebook')?.addEventListener('click', () => {
+    openPhonebookModal(canEdit);
   });
 
 
@@ -1227,6 +1316,7 @@ function renderFilteredBody(ward, container, canEdit, meta) {
 
 /**
  * Export data tempat tidur bangsal ke format CSV (kompatibel penuh dengan Microsoft Excel)
+ * Dinamis mengikuti skema kolom ruangan aktif.
  */
 function exportWardBedsToCsv(ward, rows) {
   if (!rows || rows.length === 0) {
@@ -1234,46 +1324,25 @@ function exportWardBedsToCsv(ward, rows) {
     return;
   }
 
-  const headers = [
-    'No',
-    'No. Kamar',
-    'Kelas Rawat',
-    'Status Bed',
-    'No. RM',
-    'Nama Pasien',
-    'Usia',
-    'Jenis Kelamin',
-    'Diagnosa Medis',
-    'Tgl MRS',
-    'Lama Rawat (Hari)',
-    'Pembiayaan',
-    'Dari (Asal Rujukan)',
-    'Rencana PP',
-    'DPJP'
-  ];
+  const activeColKeys = getWardTableSchema(ward.id, ward.category);
+  const headers = activeColKeys.map(key => {
+    const col = COLUMN_DEFINITIONS[key];
+    return col?.exportLabel || col?.label || key;
+  });
 
   const csvRows = [headers.join(',')];
 
   rows.forEach((r, idx) => {
-    const row = [
-      idx + 1,
-      `"${(r.bedCode || '').replace(/"/g, '""')}"`,
-      `"${(r.classLabel || r.bedClass || '').replace(/"/g, '""')}"`,
-      `"${(r.status || 'Tersedia').replace(/"/g, '""')}"`,
-      // Tambahkan petik satu / format tabulasi pada No. RM agar angka 0 di depan tidak hilang di Excel
-      `"\t${(r.norm || '').replace(/"/g, '""')}"`,
-      `"${(r.name || '').replace(/"/g, '""')}"`,
-      `"${(r.age || '').replace(/"/g, '""')}"`,
-      `"${(r.jk || 'Laki-laki').replace(/"/g, '""')}"`,
-      `"${(r.diag || '').replace(/"/g, '""')}"`,
-      `"${(r.tglMrs || '').replace(/"/g, '""')}"`,
-      `"${(r.lama || '').replace(/"/g, '""')}"`,
-      `"${(r.pembiayaan || 'PBI').replace(/"/g, '""')}"`,
-      `"${(r.dari || '').replace(/"/g, '""')}"`,
-      `"${(r.pinru || 'Tidak').replace(/"/g, '""')}"`,
-      `"${(r.dpjp || '').replace(/"/g, '""')}"`
-    ];
-    csvRows.push(row.join(','));
+    const rowVals = activeColKeys.map(key => {
+      const col = COLUMN_DEFINITIONS[key];
+      if (key === 'no') return idx + 1;
+      if (key === 'bedCode') return `"${(r.bedCode || '').replace(/"/g, '""')}"`;
+      if (key === 'norm') return `"\t${(r.norm || '').replace(/"/g, '""')}"`;
+      if (key === 'status') return `"${(r.status || 'Tersedia').replace(/"/g, '""')}"`;
+      const val = r[key] !== undefined && r[key] !== null ? String(r[key]) : '';
+      return `"${val.replace(/"/g, '""')}"`;
+    });
+    csvRows.push(rowVals.join(','));
   });
 
   // Gunakan BOM (\uFEFF) untuk dukungan encoding UTF-8 Excel
@@ -1297,6 +1366,7 @@ function exportWardBedsToCsv(ward, rows) {
 
 /**
  * Cetak Lembar Sensus Harian Tempat Tidur & Pasien Rawat Inap (PDF / Print Dialog)
+ * Dinamis mengikuti skema kolom ruangan aktif.
  */
 function printWardBedsTable(ward, rows) {
   if (!rows || rows.length === 0) {
@@ -1326,32 +1396,47 @@ function printWardBedsTable(ward, rows) {
     return;
   }
 
+  const activeColKeys = getWardTableSchema(ward.id, ward.category);
+
+  const theadColsHtml = activeColKeys.map(key => {
+    const col = COLUMN_DEFINITIONS[key];
+    const isCenter = col?.thClass?.includes('text-center');
+    const widthStyle = col?.widthClass?.includes('w-12') ? 'width: 25px;' : '';
+    return `<th style="${widthStyle} text-align: ${isCenter ? 'center' : 'left'};">${col?.exportLabel || col?.label || key}</th>`;
+  }).join('');
+
   const tableRowsHtml = rows.map((r, idx) => {
     const isTerisi = r.status === 'Terisi';
     const statusBg = isTerisi ? '#ffe4e6' : (r.status === 'Tersedia' ? '#ecfdf5' : '#fef3c7');
     const statusColor = isTerisi ? '#9f1239' : (r.status === 'Tersedia' ? '#065f46' : '#92400e');
 
-    return `
-      <tr style="border-bottom: 1px solid #cbd5e1;">
-        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${idx + 1}</td>
-        <td style="padding: 5px 6px; font-weight: bold; font-size: 10px;">${r.bedCode || '-'}</td>
-        <td style="padding: 5px 6px; font-size: 10px;">${r.classLabel || r.bedClass || '-'}</td>
-        <td style="padding: 5px 6px; text-align: center; font-size: 9px;">
-          <span style="background: ${statusBg}; color: ${statusColor}; padding: 2px 5px; border-radius: 4px; font-weight: bold; display: inline-block;">
-            ${r.status || 'Tersedia'}
-          </span>
-        </td>
-        <td style="padding: 5px 6px; font-family: monospace; font-weight: bold; font-size: 10px; text-align: center;">${r.norm || '-'}</td>
-        <td style="padding: 5px 6px; font-weight: 600; font-size: 10px;">${r.name || '-'}</td>
-        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.age || '-'}</td>
-        <td style="padding: 5px 6px; font-size: 10px;">${r.diag || '-'}</td>
-        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.tglMrs || '-'}</td>
-        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.lama || '-'}</td>
-        <td style="padding: 5px 6px; font-size: 10px;">${r.pembiayaan || '-'}</td>
-        <td style="padding: 5px 6px; font-size: 10px;">${r.dari || '-'}</td>
-        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.pinru || 'Tidak'}</td>
-      </tr>
-    `;
+    const cellsHtml = activeColKeys.map(key => {
+      const col = COLUMN_DEFINITIONS[key];
+      const isCenter = col?.tdClass?.includes('text-center');
+      const alignStyle = isCenter ? 'text-align: center;' : 'text-align: left;';
+
+      if (key === 'no') {
+        return `<td style="padding: 5px 6px; text-align: center; font-size: 10px;">${idx + 1}</td>`;
+      }
+      if (key === 'bedCode') {
+        return `<td style="padding: 5px 6px; font-weight: bold; font-size: 10px;">${r.bedCode || '-'}</td>`;
+      }
+      if (key === 'norm') {
+        return `<td style="padding: 5px 6px; font-family: monospace; font-weight: bold; font-size: 10px; text-align: center;">${r.norm || '-'}</td>`;
+      }
+      if (key === 'status') {
+        return `
+          <td style="padding: 5px 6px; text-align: center; font-size: 9px;">
+            <span style="background: ${statusBg}; color: ${statusColor}; padding: 2px 5px; border-radius: 4px; font-weight: bold; display: inline-block;">
+              ${r.status || 'Tersedia'}
+            </span>
+          </td>`;
+      }
+      const val = r[key] !== undefined && r[key] !== null ? r[key] : '-';
+      return `<td style="padding: 5px 6px; font-size: 10px; ${alignStyle}">${val || '-'}</td>`;
+    }).join('');
+
+    return `<tr style="border-bottom: 1px solid #cbd5e1;">${cellsHtml}</tr>`;
   }).join('');
 
   printWindow.document.write(`
@@ -1466,19 +1551,7 @@ function printWardBedsTable(ward, rows) {
       <table>
         <thead>
           <tr>
-            <th style="width: 25px; text-align: center;">No</th>
-            <th style="width: 75px;">No. Kamar</th>
-            <th style="width: 80px;">Kelas</th>
-            <th style="width: 65px; text-align: center;">Status</th>
-            <th style="width: 65px; text-align: center;">No. RM</th>
-            <th>Nama Pasien</th>
-            <th style="width: 45px; text-align: center;">Usia</th>
-            <th>Diagnosa Medis</th>
-            <th style="width: 65px; text-align: center;">Tgl MRS</th>
-            <th style="width: 50px; text-align: center;">Lama</th>
-            <th style="width: 70px;">Pembiayaan</th>
-            <th style="width: 65px;">Dari</th>
-            <th style="width: 55px; text-align: center;">Rencana PP</th>
+            ${theadColsHtml}
           </tr>
         </thead>
         <tbody>
@@ -1509,14 +1582,224 @@ function printWardBedsTable(ward, rows) {
 }
 
 /**
+ * Render satu sel (TD) tabel secara dinamis berdasarkan definisi kolom
+ */
+function renderCellHtml(colKey, r, rowNo, ward, canEdit, isPublic, statusSelectClass, inputBaseClass) {
+  const col = COLUMN_DEFINITIONS[colKey] || {
+    key: colKey,
+    type: 'text',
+    widthClass: 'min-w-[120px]',
+    tdClass: 'text-left',
+    placeholder: ''
+  };
+
+  const isOccupied = r.status === 'Terisi';
+  const isInden = r.status === 'Inden IGD';
+  const isRencanaPp = r.status === 'Rencana PP';
+  const isAvailable = r.status === 'Tersedia';
+
+  const displayName = isPublic ? 'Pasien Anonim (***)' : (r.name || '');
+  const displayDiag = isPublic ? 'Diagnosa Terlindungi (Privasi)' : (r.diag || '');
+
+  switch (col.type) {
+    case 'index':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${rowNo}
+        </td>`;
+
+    case 'bedCode':
+      return `
+        <td class="py-2.5 px-3 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <span class="font-extrabold text-slate-900 block leading-tight whitespace-nowrap">${r.bedCode || '-'}</span>
+          <span class="text-[10px] text-slate-400 font-bold uppercase block whitespace-nowrap">${r.classLabel || r.bedClass || '-'}</span>
+        </td>`;
+
+    case 'norm':
+      return `
+        <td class="py-2 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${isPublic ? '***-***' : (
+            r.norm
+              ? `<button type="button" class="btn-open-patient-drawer px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 hover:border-blue-300 transition font-mono font-bold tracking-tight shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer mx-auto group/rm whitespace-nowrap" title="Klik untuk Buka Detail &amp; Edit Pasien">
+                   <span class="whitespace-nowrap tracking-normal">${r.norm}</span>
+                   <svg class="w-3 h-3 opacity-50 group-hover/rm:opacity-100 transition text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                 </button>`
+              : `<button type="button" class="btn-open-add-patient-modal-row px-2.5 py-0.5 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50 border border-dashed border-slate-200 hover:border-blue-300 transition cursor-pointer text-[10px] font-bold whitespace-nowrap" title="Input Data Pasien ke Bed Ini">+ RM</button>`
+          )}
+        </td>`;
+
+    case 'name':
+      return `
+        <td class="py-2.5 px-3 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <div class="flex items-center gap-2 min-w-[210px] whitespace-nowrap">
+            <span class="w-2.5 h-2.5 rounded-full ${isOccupied ? 'bg-rose-500' : isInden ? 'bg-amber-500' : isRencanaPp ? 'bg-sky-500' : 'bg-emerald-500'} shrink-0"></span>
+            <input type="text" data-field="name" value="${displayName}" ${!canEdit ? 'readonly' : ''} placeholder="— Tempat Tidur Kosong —" class="${inputBaseClass} font-bold ${isAvailable ? 'text-slate-400 italic font-normal' : 'text-slate-900'} whitespace-nowrap" />
+          </div>
+        </td>`;
+
+    case 'readonly_text':
+      return `
+        <td class="py-2.5 px-1.5 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" data-field="${col.key}" value="${r[col.key] || ''}" readonly placeholder="${col.placeholder || '—'}" class="${inputBaseClass} text-center cursor-default bg-slate-50/70 text-slate-600 font-semibold select-none" title="Otomatis dari Tanggal Lahir" />
+        </td>`;
+
+    case 'lama':
+      return `
+        <td class="py-2.5 px-1.5 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" data-field="lama" value="${r.lama || ''}" readonly disabled placeholder="Auto" class="${inputBaseClass} text-center text-[11px] bg-slate-100 text-slate-600 cursor-not-allowed select-none font-bold" />
+        </td>`;
+
+    case 'date':
+      return `
+        <td class="py-2.5 px-1.5 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" data-field="${col.key}" value="${r[col.key] || ''}" ${!canEdit ? 'readonly' : ''} placeholder="${col.placeholder || 'DD/MM/YYYY'}" class="${inputBaseClass} text-center font-mono text-[11px]" />
+        </td>`;
+
+    case 'select_pembiayaan':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${canEdit ? `
+            <select data-field="pembiayaan" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
+              <option value="Umum" ${r.pembiayaan === 'Umum' ? 'selected' : ''}>Umum</option>
+              <option value="PBI" ${(r.pembiayaan === 'PBI' || r.pembiayaan === 'BPJS PBI' || r.pembiayaan === 'Jamkesda Sby') ? 'selected' : ''}>PBI</option>
+              <option value="NPBI 1" ${(r.pembiayaan === 'NPBI 1' || r.pembiayaan === 'BPJS Non PBI') ? 'selected' : ''}>NPBI 1</option>
+              <option value="NPBI 2" ${r.pembiayaan === 'NPBI 2' ? 'selected' : ''}>NPBI 2</option>
+              <option value="NPBI 3" ${r.pembiayaan === 'NPBI 3' ? 'selected' : ''}>NPBI 3</option>
+              <option value="JKK" ${r.pembiayaan === 'JKK' ? 'selected' : ''}>JKK</option>
+              <option value="Asuransi Lain" ${r.pembiayaan === 'Asuransi Lain' ? 'selected' : ''}>Asuransi Lain</option>
+              <option value="Piutang" ${r.pembiayaan === 'Piutang' ? 'selected' : ''}>Piutang</option>
+              ${r.pembiayaan && !['Umum', 'PBI', 'NPBI 1', 'NPBI 2', 'NPBI 3', 'JKK', 'Asuransi Lain', 'Piutang', 'BPJS PBI', 'BPJS Non PBI', 'Jamkesda Sby'].includes(r.pembiayaan) ? `<option value="${r.pembiayaan}" selected>${r.pembiayaan}</option>` : ''}
+            </select>
+          ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pembiayaan || '—'}</span>`}
+        </td>`;
+
+    case 'select_ruangan':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" list="master-ruangan-dari-options" data-field="${col.key}" value="${r[col.key] || ''}" ${!canEdit ? 'readonly' : ''} placeholder="${col.placeholder || 'Pilih / ketik asal unit...'}" class="${inputBaseClass}" autocomplete="off" />
+        </td>`;
+
+    case 'select_pinru':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${canEdit ? `
+            <select data-field="pinru" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
+              ${renderPinruOptions(r.pinru, ward.id)}
+            </select>
+          ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pinru || '—'}</span>`}
+        </td>`;
+
+    case 'select_jk':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${canEdit ? `
+            <select data-field="jk" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-semibold text-slate-800 transition cursor-pointer whitespace-nowrap text-center">
+              <option value="Laki-laki" ${r.jk === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
+              <option value="Perempuan" ${r.jk === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+            </select>
+          ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.jk || '—'}</span>`}
+        </td>`;
+
+    case 'select_ventilator':
+    case 'select_custom':
+      const opts = col.options || [];
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${canEdit ? `
+            <select data-field="${col.key}" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-semibold text-slate-800 transition cursor-pointer whitespace-nowrap">
+              <option value="">— Pilih ${col.label} —</option>
+              ${opts.map(o => `<option value="${o}" ${r[col.key] === o ? 'selected' : ''}>${o}</option>`).join('')}
+              ${r[col.key] && !opts.includes(r[col.key]) ? `<option value="${r[col.key]}" selected>${r[col.key]}</option>` : ''}
+            </select>
+          ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r[col.key] || '—'}</span>`}
+        </td>`;
+
+    case 'text_center':
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" data-field="${col.key}" value="${r[col.key] || ''}" ${!canEdit ? 'readonly' : ''} placeholder="${col.placeholder || '—'}" class="${inputBaseClass} text-center font-mono text-[11px]" />
+        </td>`;
+
+    case 'status_actions':
+      return `
+        <td class="py-2.5 px-3 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          ${canEdit ? `
+            <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+              ${isAvailable ? `
+                <!-- Status Tersedia: Tombol memanggil Form Input Pasien (#btn-open-add-patient-modal) -->
+                <button type="button" class="btn-open-add-patient-modal btn-open-add-patient-modal-row px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer" data-bed="${r.bedCode}" title="Input Pasien Baru (Admisi / Rawat Inap)">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  <span>Input Pasien Baru</span>
+                </button>
+              ` : `
+                <!-- Dropdown Status Bed Interaktif -->
+                <select class="field-status-select px-2 py-1 rounded-lg text-[11px] font-bold border transition shadow-2xs focus:outline-none focus:ring-2 cursor-pointer ${statusSelectClass} whitespace-nowrap">
+                  <option value="Terisi" ${r.status === 'Terisi' ? 'selected' : ''}>Terisi</option>
+                  <option value="Inden IGD" ${r.status === 'Inden IGD' ? 'selected' : ''}>Inden IGD</option>
+                  <option value="Rencana PP" ${r.status === 'Rencana PP' ? 'selected' : ''}>Rencana PP</option>
+                  <option value="Tersedia" ${r.status === 'Tersedia' ? 'selected' : ''}>Tersedia</option>
+                </select>
+
+                <!-- Icon Hapus Pasien / Kosongkan Bed -->
+                <button type="button" class="btn-clear-patient p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition shrink-0" title="Kosongkan Bed &amp; Hapus Data Pasien">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              `}
+            </div>
+          ` : `
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${statusSelectClass} whitespace-nowrap inline-block">
+              ${r.status}
+            </span>
+          `}
+        </td>`;
+
+    case 'text':
+    default:
+      const val = col.key === 'diag' ? displayDiag : (r[col.key] || '');
+      return `
+        <td class="py-2.5 px-2 ${col.widthClass} ${col.tdClass} whitespace-nowrap">
+          <input type="text" data-field="${col.key}" value="${val}" ${!canEdit ? 'readonly' : ''} placeholder="${col.placeholder || ''}" class="${inputBaseClass}" />
+        </td>`;
+  }
+}
+
+/**
  * Render Tabel Pasien dengan Edit Inline di Semua Kolom, Dropdown Status,
- * dan Icon Hapus Pasien (Floating Nama Pasien tetap aktif)
+ * dan Icon Hapus Pasien (Dinamis berbasis Skema Kolom Ruangan)
  */
 function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
   const isPublic = appState.currentRole === 'public_display';
 
+  // Ambil skema kolom aktif dan hitung lebar minimum tabel
+  const activeColKeys = getWardTableSchema(ward.id, ward.category);
+  const minTableWidth = calculateTableMinWidth(activeColKeys);
+
   const tableCard = document.createElement('div');
   tableCard.className = 'bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden';
+
+  // Render Header Kolom (THEAD) secara dinamis
+  const theadColsHtml = activeColKeys.map(colKey => {
+    const col = COLUMN_DEFINITIONS[colKey] || {
+      key: colKey,
+      label: colKey,
+      widthClass: 'min-w-[120px]',
+      thClass: 'text-left',
+      sortable: true,
+      sortKey: colKey
+    };
+    const isCenter = col.thClass?.includes('text-center');
+    const sortKey = col.sortKey || col.key;
+    const sortIconHtml = col.sortable ? getSortIcon(sortKey) : '';
+
+    return `
+      <th data-sort="${sortKey}" class="py-3 px-3 text-slate-700 text-[11px] font-black uppercase tracking-wider hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap ${col.widthClass} ${col.thClass}" title="Urutkan ${col.label}">
+        <span class="inline-flex items-center ${isCenter ? 'justify-center' : 'justify-between'} gap-1 w-full whitespace-nowrap">
+          <span>${col.label}</span>
+          ${sortIconHtml}
+        </span>
+      </th>
+    `;
+  }).join('');
 
   tableCard.innerHTML = `
     <!-- Header Aksi Ekspor & Info Bed -->
@@ -1542,116 +1825,10 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
 
     <!-- Container Table Scrollable Horizontal & Vertical -->
     <div class="overflow-x-auto max-h-[660px] overflow-y-auto no-scrollbar relative">
-      <table class="w-full text-left border-collapse min-w-[2350px] text-xs">
+      <table class="w-full text-left border-collapse min-w-[${minTableWidth}px] text-xs">
         <thead class="sticky top-0 z-30 bg-slate-100 text-slate-700 text-[11px] font-black uppercase tracking-wider border-b border-slate-200 shadow-2xs whitespace-nowrap">
           <tr>
-            <!-- Kolom 1: No (Sticky Left: 0) -->
-            <th data-sort="no" class="py-3 px-2 text-center sticky left-0 z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-12 min-w-[48px] max-w-[48px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No">
-              <span class="inline-flex items-center justify-center gap-0.5 w-full">
-                <span>No</span>
-                ${getSortIcon('no')}
-              </span>
-            </th>
-
-            <!-- Kolom 2: No. Kamar (Sticky Left: 48px) -->
-            <th data-sort="bedCode" class="py-3 px-3 text-left sticky left-[48px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[130px] min-w-[130px] max-w-[130px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No. Kamar">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>No. Kamar</span>
-                ${getSortIcon('bedCode')}
-              </span>
-            </th>
-
-            <!-- Kolom 3: No. RM (Sticky Left: 178px - Klik untuk Drawer Detail & Rekam Pasien) -->
-            <th data-sort="norm" class="py-3 px-2 text-center sticky left-[178px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[120px] min-w-[120px] max-w-[120px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No. RM">
-              <span class="inline-flex items-center justify-center gap-1 w-full whitespace-nowrap">
-                <span>No. RM</span>
-                ${getSortIcon('norm')}
-              </span>
-            </th>
-
-            <!-- Kolom 4: Nama Pasien (Floating / Sticky Left: 298px) -->
-            <th data-sort="name" class="py-3 px-3.5 sticky left-[298px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[240px] min-w-[240px] border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)] whitespace-nowrap" title="Urutkan Nama Pasien">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Nama Pasien</span>
-                ${getSortIcon('name')}
-              </span>
-            </th>
-
-            <!-- Kolom 5 s.d 15: Scrollable Normal ke Kanan -->
-            <th data-sort="age" class="py-3 px-2 text-center min-w-[75px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Usia">
-              <span class="inline-flex items-center justify-center gap-0.5 w-full">
-                <span>Usia</span>
-                ${getSortIcon('age')}
-              </span>
-            </th>
-            <th data-sort="diag" class="py-3 px-3.5 min-w-[260px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Diagnosa Medis">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Diagnosa Medis</span>
-                ${getSortIcon('diag')}
-              </span>
-            </th>
-            <th data-sort="tglMrs" class="py-3 px-2 text-center min-w-[110px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Tgl MRS">
-              <span class="inline-flex items-center justify-center gap-0.5 w-full">
-                <span>Tgl MRS</span>
-                ${getSortIcon('tglMrs')}
-              </span>
-            </th>
-            <th data-sort="lama" class="py-3 px-2 text-center min-w-[95px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Lama MRS">
-              <span class="inline-flex items-center justify-center gap-0.5 w-full">
-                <span>Lama MRS</span>
-                ${getSortIcon('lama')}
-              </span>
-            </th>
-            <th data-sort="pembiayaan" class="py-3 px-3 min-w-[145px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Pembiayaan">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Pembiayaan</span>
-                ${getSortIcon('pembiayaan')}
-              </span>
-            </th>
-            <th data-sort="dari" class="py-3 px-3 min-w-[130px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Dari">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Dari</span>
-                ${getSortIcon('dari')}
-              </span>
-            </th>
-            <th data-sort="pinru" class="py-3 px-3 min-w-[175px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Rencana PINRU">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Rencana PINRU</span>
-                ${getSortIcon('pinru')}
-              </span>
-            </th>
-            <th data-sort="penerima" class="py-3 px-3 min-w-[170px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Penerima Inden">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Penerima Inden</span>
-                ${getSortIcon('penerima')}
-              </span>
-            </th>
-            <th data-sort="admisi" class="py-3 px-3 min-w-[150px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Petugas ADMISI">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Petugas ADMISI</span>
-                ${getSortIcon('admisi')}
-              </span>
-            </th>
-            <th data-sort="jam" class="py-3 px-3 min-w-[175px] text-center hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Tanggal dan Jam">
-              <span class="inline-flex items-center justify-center gap-1 w-full">
-                <span>Tanggal dan Jam</span>
-                ${getSortIcon('jam')}
-              </span>
-            </th>
-            <th data-sort="asal" class="py-3 px-3 min-w-[160px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Asal Inden">
-              <span class="inline-flex items-center justify-between w-full">
-                <span>Asal Inden</span>
-                ${getSortIcon('asal')}
-              </span>
-            </th>
-
-            <!-- Kolom 16: Status Bed & Aksi Hapus (Sticky Right) -->
-            <th data-sort="status" class="py-3 px-3 text-center min-w-[175px] w-[175px] sticky right-0 z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap" title="Urutkan Status Bed">
-              <span class="inline-flex items-center justify-center gap-1 w-full">
-                <span>Status &amp; Aksi</span>
-                ${getSortIcon('status')}
-              </span>
-            </th>
+            ${theadColsHtml}
           </tr>
         </thead>
         <tbody id="ward-patient-table-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
@@ -1714,144 +1891,10 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
       ? 'w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 rounded-md px-1.5 py-1 text-xs transition font-semibold text-slate-800 whitespace-nowrap'
       : 'w-full bg-transparent border-0 px-1.5 py-1 text-xs text-slate-800 cursor-default whitespace-nowrap';
 
-    const displayName = isPublic ? 'Pasien Anonim (***)' : (r.name || '');
-    const displayDiag = isPublic ? 'Diagnosa Terlindungi (Privasi)' : (r.diag || '');
-
-    tr.innerHTML = `
-      <!-- 1. No (Sticky Left: 0) -->
-      <td class="py-2.5 px-2 text-center sticky left-0 z-20 bg-white group-hover:bg-blue-50 transition border-r border-slate-200/80 font-bold text-slate-500 w-12 min-w-[48px] max-w-[48px] whitespace-nowrap">
-        ${rowNo}
-      </td>
-
-      <!-- 2. No. Kamar (Sticky Left: 48px) -->
-      <td class="py-2.5 px-3 sticky left-[48px] z-20 bg-white group-hover:bg-blue-50 transition border-r border-slate-200/80 w-[130px] min-w-[130px] max-w-[130px] whitespace-nowrap">
-        <span class="font-extrabold text-slate-900 block leading-tight whitespace-nowrap">${r.bedCode}</span>
-        <span class="text-[10px] text-slate-400 font-bold uppercase block whitespace-nowrap">${r.classLabel}</span>
-      </td>
-
-      <!-- 3. No. RM (Sticky Left: 178px - Klik untuk Drawer Detail & Rekam Pasien) -->
-      <td class="py-2 px-2 text-center sticky left-[178px] z-20 bg-white group-hover:bg-blue-50 transition border-r border-slate-200/80 font-mono text-[11px] font-bold text-slate-700 w-[120px] min-w-[120px] max-w-[120px] whitespace-nowrap">
-        ${isPublic ? '***-***' : (
-        r.norm
-          ? `<button type="button" class="btn-open-patient-drawer px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 hover:border-blue-300 transition font-mono font-bold tracking-tight shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer mx-auto group/rm whitespace-nowrap" title="Klik untuk Buka Detail &amp; Edit Pasien">
-                 <span class="whitespace-nowrap tracking-normal">${r.norm}</span>
-                 <svg class="w-3 h-3 opacity-50 group-hover/rm:opacity-100 transition text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-               </button>`
-          : `<button type="button" class="btn-open-add-patient-modal-row px-2.5 py-0.5 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50 border border-dashed border-slate-200 hover:border-blue-300 transition cursor-pointer text-[10px] font-bold whitespace-nowrap" title="Input Data Pasien ke Bed Ini">+ RM</button>`
-      )}
-      </td>
-
-      <!-- 4. Nama Pasien (Floating / Sticky Left: 298px) -->
-      <td class="py-2.5 px-3 sticky left-[298px] z-20 bg-white group-hover:bg-blue-50 transition border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)] w-[240px] min-w-[240px] whitespace-nowrap">
-        <div class="flex items-center gap-2 min-w-[210px] whitespace-nowrap">
-          <span class="w-2.5 h-2.5 rounded-full ${isOccupied ? 'bg-rose-500' : isInden ? 'bg-amber-500' : isRencanaPp ? 'bg-sky-500' : 'bg-emerald-500'} shrink-0"></span>
-          <input type="text" data-field="name" value="${displayName}" ${!canEdit ? 'readonly' : ''} placeholder="— Tempat Tidur Kosong —" class="${inputBaseClass} font-bold ${isAvailable ? 'text-slate-400 italic font-normal' : 'text-slate-900'} whitespace-nowrap" />
-        </div>
-      </td>
-
-      <!-- 5. Usia (Readonly / Auto dari Tgl Lahir) -->
-      <td class="py-2.5 px-1.5 text-center min-w-[75px] whitespace-nowrap">
-        <input type="text" data-field="age" value="${r.age || ''}" readonly placeholder="—" class="${inputBaseClass} text-center cursor-default bg-slate-50/70 text-slate-600 font-semibold select-none" title="Otomatis dari Tanggal Lahir" />
-      </td>
-
-      <!-- 6. Diagnosa Medis -->
-      <td class="py-2.5 px-2 min-w-[260px] whitespace-nowrap">
-        <input type="text" data-field="diag" value="${displayDiag}" ${!canEdit ? 'readonly' : ''} placeholder="Diagnosa medis..." class="${inputBaseClass}" />
-      </td>
-
-      <!-- 7. Tgl MRS -->
-      <td class="py-2.5 px-1.5 text-center min-w-[110px] whitespace-nowrap">
-        <input type="text" data-field="tglMrs" value="${r.tglMrs || ''}" ${!canEdit ? 'readonly' : ''} placeholder="DD/MM/YYYY" class="${inputBaseClass} text-center font-mono text-[11px]" />
-      </td>
-
-      <!-- 8. Lama MRS (Auto Hitung dari Tgl MRS) -->
-      <td class="py-2.5 px-1.5 text-center min-w-[95px] whitespace-nowrap">
-        <input type="text" data-field="lama" value="${r.lama || ''}" readonly disabled placeholder="Auto" class="${inputBaseClass} text-center text-[11px] bg-slate-100 text-slate-600 cursor-not-allowed select-none font-bold" />
-      </td>
-
-      <!-- 9. Pembiyaan -->
-      <td class="py-2.5 px-2 min-w-[145px] whitespace-nowrap">
-        ${canEdit ? `
-          <select data-field="pembiayaan" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
-            <option value="Umum" ${r.pembiayaan === 'Umum' ? 'selected' : ''}>Umum</option>
-            <option value="PBI" ${(r.pembiayaan === 'PBI' || r.pembiayaan === 'BPJS PBI' || r.pembiayaan === 'Jamkesda Sby') ? 'selected' : ''}>PBI</option>
-            <option value="NPBI 1" ${(r.pembiayaan === 'NPBI 1' || r.pembiayaan === 'BPJS Non PBI') ? 'selected' : ''}>NPBI 1</option>
-            <option value="NPBI 2" ${r.pembiayaan === 'NPBI 2' ? 'selected' : ''}>NPBI 2</option>
-            <option value="NPBI 3" ${r.pembiayaan === 'NPBI 3' ? 'selected' : ''}>NPBI 3</option>
-            <option value="JKK" ${r.pembiayaan === 'JKK' ? 'selected' : ''}>JKK</option>
-            <option value="Asuransi Lain" ${r.pembiayaan === 'Asuransi Lain' ? 'selected' : ''}>Asuransi Lain</option>
-            <option value="Piutang" ${r.pembiayaan === 'Piutang' ? 'selected' : ''}>Piutang</option>
-            ${r.pembiayaan && !['Umum', 'PBI', 'NPBI 1', 'NPBI 2', 'NPBI 3', 'JKK', 'Asuransi Lain', 'Piutang', 'BPJS PBI', 'BPJS Non PBI', 'Jamkesda Sby'].includes(r.pembiayaan) ? `<option value="${r.pembiayaan}" selected>${r.pembiayaan}</option>` : ''}
-          </select>
-        ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pembiayaan || '—'}</span>`}
-      </td>
-
-      <!-- 10. Dari (Autofill dari Master Ruangan & Unit Asal) -->
-      <td class="py-2.5 px-2 min-w-[140px] whitespace-nowrap">
-        <input type="text" list="master-ruangan-dari-options" data-field="dari" value="${r.dari || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Pilih / ketik asal unit..." class="${inputBaseClass}" autocomplete="off" />
-      </td>
-
-      <!-- 11. Rencana PINRU (Autofill dari Master Ruangan) -->
-      <td class="py-2.5 px-2 min-w-[190px] whitespace-nowrap">
-        ${canEdit ? `
-          <select data-field="pinru" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
-            ${renderPinruOptions(r.pinru, ward.id)}
-          </select>
-        ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pinru || '—'}</span>`}
-      </td>
-
-      <!-- 12. Penerima Inden -->
-      <td class="py-2.5 px-2 min-w-[170px] whitespace-nowrap">
-        <input type="text" data-field="penerima" value="${r.penerima || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Nama penerima..." class="${inputBaseClass}" />
-      </td>
-
-      <!-- 13. Petugas ADMISI -->
-      <td class="py-2.5 px-2 min-w-[150px] whitespace-nowrap">
-        <input type="text" data-field="admisi" value="${r.admisi || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Petugas admisi..." class="${inputBaseClass}" />
-      </td>
-
-      <!-- 14. Tanggal dan Jam 0:0:0 -->
-      <td class="py-2.5 px-2 min-w-[175px] text-center whitespace-nowrap">
-        <input type="text" data-field="jam" value="${r.jam || '00:00:00'}" ${!canEdit ? 'readonly' : ''} placeholder="DD/MM/YYYY HH:mm:ss" class="${inputBaseClass} font-mono text-[11px] text-center" />
-      </td>
-
-      <!-- 15. Asal Inden -->
-      <td class="py-2.5 px-2 min-w-[160px] whitespace-nowrap">
-        <input type="text" data-field="asal" value="${r.asal || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Asal inden..." class="${inputBaseClass}" />
-      </td>
-
-      <!-- 16. Dropdown Status & Icon Hapus (Sticky Right) -->
-      <td class="py-2.5 px-3 text-center sticky right-0 z-30 bg-white group-hover:bg-blue-50 transition border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] min-w-[175px] w-[175px] whitespace-nowrap">
-        ${canEdit ? `
-          <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-            ${isAvailable ? `
-              <!-- Status Tersedia: Tombol memanggil Form Input Pasien (#btn-open-add-patient-modal) -->
-              <button type="button" id="btn-open-add-patient-modal" class="btn-open-add-patient-modal btn-open-add-patient-modal-row px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs hover:shadow-xs cursor-pointer" data-bed="${r.bedCode}" title="Input Pasien Baru (Admisi / Rawat Inap)">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Input Pasien Baru</span>
-              </button>
-            ` : `
-              <!-- Dropdown Status Bed Interaktif -->
-              <select class="field-status-select px-2 py-1 rounded-lg text-[11px] font-bold border transition shadow-2xs focus:outline-none focus:ring-2 cursor-pointer ${statusSelectClass} whitespace-nowrap">
-                <option value="Terisi" ${r.status === 'Terisi' ? 'selected' : ''}>Terisi</option>
-                <option value="Inden IGD" ${r.status === 'Inden IGD' ? 'selected' : ''}>Inden IGD</option>
-                <option value="Rencana PP" ${r.status === 'Rencana PP' ? 'selected' : ''}>Rencana PP</option>
-                <option value="Tersedia" ${r.status === 'Tersedia' ? 'selected' : ''}>Tersedia</option>
-              </select>
-
-              <!-- Icon Hapus Pasien / Kosongkan Bed -->
-              <button type="button" class="btn-clear-patient p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition shrink-0" title="Kosongkan Bed &amp; Hapus Data Pasien">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
-            `}
-          </div>
-        ` : `
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${statusSelectClass} whitespace-nowrap inline-block">
-            ${r.status}
-          </span>
-        `}
-      </td>
-    `;
+    // Render seluruh sel kolom baris secara dinamis sesuai skema
+    tr.innerHTML = activeColKeys.map(colKey => {
+      return renderCellHtml(colKey, r, rowNo, ward, canEdit, isPublic, statusSelectClass, inputBaseClass);
+    }).join('');
 
     if (canEdit) {
       // 1. Event listener edit inline untuk semua kolom input & select
