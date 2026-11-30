@@ -630,6 +630,56 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
 }
 
 /**
+ * Hitung jumlah tempat tidur per kelas dan per status
+ */
+function getWardBedCounts(ward) {
+  const records = getWardBedRecords(ward);
+  const bedList = Object.values(records || {});
+
+  return {
+    all: bedList.length,
+    vip: bedList.filter(b => b.bedClass === 'VIP').length,
+    kl1: bedList.filter(b => b.bedClass === 'KL1').length,
+    kl2: bedList.filter(b => b.bedClass === 'KL2').length,
+    kl3: bedList.filter(b => b.bedClass === 'KL3').length,
+    tersedia: bedList.filter(b => b.status === 'Tersedia').length,
+    terisi: bedList.filter(b => b.status === 'Terisi').length,
+    inden: bedList.filter(b => b.status === 'Inden IGD').length,
+    rencanapp: bedList.filter(b => b.status === 'Rencana PP').length
+  };
+}
+
+/**
+ * Update angka counter pada bilah kontrol secara reaktif
+ */
+function updateControlBarCounters(ward, bar = null) {
+  const controlBarEl = bar || document.getElementById('ward-control-bar');
+  if (!controlBarEl) return;
+  const counts = getWardBedCounts(ward);
+
+  const setFilterCount = (filter, count) => {
+    const el = controlBarEl.querySelector(`[data-filter="${filter}"] .filter-count`);
+    if (el) el.textContent = count;
+  };
+
+  setFilterCount('ALL', counts.all);
+  setFilterCount('VIP', counts.vip);
+  setFilterCount('KL1', counts.kl1);
+  setFilterCount('KL2', counts.kl2);
+  setFilterCount('KL3', counts.kl3);
+
+  const elTersedia = controlBarEl.querySelector('#count-status-tersedia');
+  const elTerisi = controlBarEl.querySelector('#count-status-terisi');
+  const elInden = controlBarEl.querySelector('#count-status-inden');
+  const elRencanaPP = controlBarEl.querySelector('#count-status-rencanapp');
+
+  if (elTersedia) elTersedia.textContent = counts.tersedia;
+  if (elTerisi) elTerisi.textContent = counts.terisi;
+  if (elInden) elInden.textContent = counts.inden;
+  if (elRencanaPP) elRencanaPP.textContent = counts.rencanapp;
+}
+
+/**
  * Renderer Bangsal Rawat Inap Reguler (Dahlia, Mawar, Melati, Teratai, Seruni, dll)
  * Format Tabel dengan Kolom "Nama Pasien" Floating (Freeze Pane), Dropdown Status Bed,
  * Icon Hapus Pasien, dan Dukungan Edit Inline di Seluruh Kolom.
@@ -660,6 +710,22 @@ export function renderStandardWard(ward, container, canEdit, meta) {
             if (dbBed.patient_details) {
               Object.assign(records[bedCode], dbBed.patient_details);
             }
+            if (dbBed.class_type) {
+              const ct = String(dbBed.class_type).toUpperCase();
+              if (ct.includes('VIP')) {
+                records[bedCode].bedClass = 'VIP';
+                records[bedCode].classLabel = 'VIP';
+              } else if (ct.includes('KL1') || ct.includes('1')) {
+                records[bedCode].bedClass = 'KL1';
+                records[bedCode].classLabel = 'Kelas 1';
+              } else if (ct.includes('KL2') || ct.includes('2')) {
+                records[bedCode].bedClass = 'KL2';
+                records[bedCode].classLabel = 'Kelas 2';
+              } else if (ct.includes('KL3') || ct.includes('3')) {
+                records[bedCode].bedClass = 'KL3';
+                records[bedCode].classLabel = 'Kelas 3';
+              }
+            }
           }
         });
         if (changed) {
@@ -672,19 +738,22 @@ export function renderStandardWard(ward, container, canEdit, meta) {
     }).catch(() => {});
   }
 
+  const counts = getWardBedCounts(ward);
+
   // 1. Bilah Kontrol: Filter Kelas, Tombol Modal Input Pasien (Kiri), Pencarian Pasien, Ringkasan Status & Toggle View
   const controlBar = document.createElement('div');
+  controlBar.id = 'ward-control-bar';
   controlBar.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3';
   controlBar.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3">
       <!-- Filter Kelas Perawatan -->
       <div class="flex items-center gap-1.5 flex-wrap">
         <span class="text-xs font-bold text-slate-500 mr-1">Filter Kelas:</span>
-        <button type="button" data-filter="ALL" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'ALL' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Semua</button>
-        <button type="button" data-filter="VIP" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'VIP' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">VIP</button>
-        <button type="button" data-filter="KL1" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL1' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 1</button>
-        <button type="button" data-filter="KL2" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL2' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 2</button>
-        <button type="button" data-filter="KL3" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL3' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 3</button>
+        <button type="button" data-filter="ALL" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'ALL' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Semua : <span class="filter-count font-extrabold">${counts.all}</span></button>
+        <button type="button" data-filter="VIP" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'VIP' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">VIP : <span class="filter-count font-extrabold">${counts.vip}</span></button>
+        <button type="button" data-filter="KL1" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL1' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 1 : <span class="filter-count font-extrabold">${counts.kl1}</span></button>
+        <button type="button" data-filter="KL2" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL2' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 2 : <span class="filter-count font-extrabold">${counts.kl2}</span></button>
+        <button type="button" data-filter="KL3" class="btn-class-filter px-3 py-1.5 rounded-xl text-xs font-bold transition ${activeClassFilter === 'KL3' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">Kelas 3 : <span class="filter-count font-extrabold">${counts.kl3}</span></button>
       </div>
 
       <!-- Mode Tampilan: Tabel vs Grid -->
@@ -709,10 +778,10 @@ export function renderStandardWard(ward, container, canEdit, meta) {
 
       <!-- Indikator Status Warna -->
       <div class="flex items-center gap-3 text-xs font-semibold text-slate-500 flex-wrap">
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Tersedia</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Terisi</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Inden IGD</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Rencana PP</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Tersedia : <span id="count-status-tersedia" class="font-bold text-slate-700">${counts.tersedia}</span></span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Terisi : <span id="count-status-terisi" class="font-bold text-slate-700">${counts.terisi}</span></span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Inden IGD : <span id="count-status-inden" class="font-bold text-slate-700">${counts.inden}</span></span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Rencana PP : <span id="count-status-rencanapp" class="font-bold text-slate-700">${counts.rencanapp}</span></span>
       </div>
     </div>
   `;
@@ -756,6 +825,8 @@ export function renderStandardWard(ward, container, canEdit, meta) {
  * Filter data dan panggil renderer tabel atau grid
  */
 function renderFilteredBody(ward, container, canEdit, meta) {
+  updateControlBarCounters(ward);
+
   const wrapper = document.getElementById('ward-content-display');
   if (!wrapper) return;
   wrapper.innerHTML = '';
