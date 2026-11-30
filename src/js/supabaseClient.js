@@ -387,17 +387,6 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
     }
   }
 
-  // Fallback HANYA jika server database offline / tidak terhubung (bukan karena kredensial salah)
-  if (!isVerified && !dbCheckPerformed) {
-    if (nip.toLowerCase() === 'cathlab' && password === '123456') {
-      isVerified = true;
-      userDetails = { username: 'cathlab', role: 'cathlab' };
-    } else if (nip === '199204152020121004' && password === 'soewandhie2026') {
-      isVerified = true;
-      userDetails = { username: '199204152020121004', role: 'admin_yanmed' };
-    }
-  }
-
   if (isVerified) {
     // Reset rate limit
     resetRateLimit(nip);

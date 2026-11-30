@@ -19,9 +19,24 @@ const LOCAL_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOi
 const DEFAULT_CLOUD_SUPABASE_URL = 'https://whbinarvynbyemvqbfjg.supabase.co';
 const DEFAULT_CLOUD_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndoYmluYXJ2eW5ieWVtdnFiZmpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwMDUzNjMsImV4cCI6MjA3MjU4MTM2M30.7gGW62Rehd4YiRn9rzwrGzgC8Kjl-uHZ74cOjDDfFaY';
 
-// Nilai Cloud Production (Bisa di-override lewat window.SIIRS_ENV atau localStorage)
-const CLOUD_SUPABASE_URL = window.SIIRS_ENV?.SUPABASE_URL || localStorage.getItem('SIIRS_SUPABASE_URL') || DEFAULT_CLOUD_SUPABASE_URL;
-const CLOUD_SUPABASE_ANON_KEY = window.SIIRS_ENV?.SUPABASE_ANON_KEY || localStorage.getItem('SIIRS_SUPABASE_ANON_KEY') || DEFAULT_CLOUD_SUPABASE_ANON_KEY;
+function getSafeSupabaseUrl() {
+  const custom = window.SIIRS_ENV?.SUPABASE_URL || localStorage.getItem('SIIRS_SUPABASE_URL');
+  if (custom) {
+    try {
+      const parsed = new URL(custom);
+      if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co')) {
+        return custom;
+      }
+      if (isLocalHost && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) {
+        return custom;
+      }
+    } catch (_) {}
+  }
+  return DEFAULT_CLOUD_SUPABASE_URL;
+}
+
+const CLOUD_SUPABASE_URL = getSafeSupabaseUrl();
+const CLOUD_SUPABASE_ANON_KEY = window.SIIRS_ENV?.SUPABASE_ANON_KEY || DEFAULT_CLOUD_SUPABASE_ANON_KEY;
 
 // Pilihan target database ('cloud' default agar di localhost tetap terhubung ke data real Supabase)
 const currentDbTarget = localStorage.getItem('SIIRS_DB_TARGET') || 'cloud';

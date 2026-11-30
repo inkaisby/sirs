@@ -5,6 +5,21 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Environment & Rahasia
+.env
+.env.local
+.env.*.local
+# Database Dump & Backups
+backup*.sql
+dump*.sql
+*.dump
+!sql/*.sql
+
+# Dependencies & Build
+node_modules/
+dist/
+.vercel
+
 # File Scratch & Ekstrak Sementara
 check_*.py
 fetch_*.py

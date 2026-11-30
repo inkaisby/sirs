@@ -1,5 +1,6 @@
 import { appState } from '../../state.js';
 import { showToast } from '../../ui/toast.js';
+import { escapeHtml } from '../../ui/sanitize.js';
 import { getConnectionState, updateBedStatusDb } from '../../supabaseClient.js';
 
 let activeDrawerRecord = null;
@@ -294,16 +295,16 @@ function renderDrawerDom() {
           <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-hidden text-xs sm:text-sm font-semibold whitespace-nowrap">
             <span class="text-slate-300 text-xs hidden lg:inline">${todayStr}</span>
             <span class="font-mono font-black text-amber-200 bg-amber-950/60 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0">
-              RM: ${r.norm || 'BELUM TERDAFTAR'}
+              RM: ${escapeHtml(r.norm || 'BELUM TERDAFTAR')}
             </span>
             <span class="font-bold text-white truncate max-w-[120px] sm:max-w-[200px] md:max-w-[260px]">
-              ${r.name || '— Bed Kosong —'}
+              ${escapeHtml(r.name || '— Bed Kosong —')}
             </span>
             <span class="text-slate-300 font-medium text-xs hidden sm:inline truncate">
-              [${r.bedCode} • ${r.classLabel || r.bedClass}]
+              [${escapeHtml(r.bedCode)} • ${escapeHtml(r.classLabel || r.bedClass)}]
             </span>
             <span class="text-slate-400 font-normal text-xs hidden md:inline truncate">
-              (${ward ? ward.name : 'Rawat Inap'})
+              (${ward ? escapeHtml(ward.name) : 'Rawat Inap'})
             </span>
           </div>
 

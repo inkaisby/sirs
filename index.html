@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https: wss:;" />
   <title>SIIRS — Sistem Informasi Integrasi Rumah Sakit | RSUD Dr. M. Soewandhie</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
@@ -389,13 +390,17 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="space-y-3">
+      <form onsubmit="event.preventDefault(); submitModalLogin();" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">NIP / ID Petugas</label>
-          <input type="text" id="modal-nip" placeholder="Masukkan NIP atau ID Petugas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <label for="modal-nip" class="block text-xs font-bold text-slate-700 mb-1">NIP / ID Petugas</label>
+          <input type="text" id="modal-nip" required placeholder="Masukkan NIP atau ID Petugas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Peran / Unit Kerja</label>
+          <label for="modal-password" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+          <input type="password" id="modal-password" required placeholder="Masukkan kata sandi jaga" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label for="modal-role" class="block text-xs font-bold text-slate-700 mb-1">Peran / Unit Kerja</label>
           <select id="modal-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold">
             <option value="admin_yanmed">Pelayanan Medik / Manajemen</option>
             <option value="cathlab">Petugas Cathlab (Layanan Tindakan)</option>
@@ -406,10 +411,10 @@
             <option value="new_account">Akun Baru / Registrasi Google (Wajib Pilih Ruangan)</option>
           </select>
         </div>
-        <button onclick="submitModalLogin()" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">
           Masuk Sekarang
         </button>
-      </div>
+      </form>
     </div>
   </div>
 

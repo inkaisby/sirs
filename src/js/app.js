@@ -113,7 +113,6 @@ import {
 window.showToast = showToast;
 window.switchTab = switchTab;
 window.handlePortalLogin = handlePortalLogin;
-window.quickLoginAs = quickLoginAs;
 window.openTopLoginModal = openTopLoginModal;
 window.closeTopLoginModal = closeTopLoginModal;
 window.submitModalLogin = submitModalLogin;
@@ -227,14 +226,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     console.warn('Google auth check error:', gErr);
   }
 
-  // 6. Deteksi parameter URL untuk 1-Klik Masuk Otomatis (misal: ?login=cathlab)
+  // 6. Deteksi parameter URL untuk kemudahan pengisian NIP login (tanpa bypass kata sandi)
   const urlParams = new URLSearchParams(window.location.search);
-  const autoLogin = urlParams.get('login') || urlParams.get('role');
-  if (autoLogin) {
-    const targetRole = (autoLogin.toLowerCase() === 'cath' || autoLogin.toLowerCase() === 'cathlab') ? 'cathlab' : autoLogin;
-    if (ROLE_META[targetRole]) {
-      quickLoginAs(targetRole);
-      return;
+  const requestedLogin = urlParams.get('login');
+  if (requestedLogin) {
+    const nipInput = document.getElementById('login-nip');
+    if (nipInput) {
+      nipInput.value = requestedLogin;
+      document.getElementById('login-password')?.focus();
     }
   }
 

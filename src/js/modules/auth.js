@@ -147,53 +147,41 @@ export async function handlePortalLogin(e) {
 }
 
 export async function quickLoginAs(role) {
-  let nip = '199204152020121004';
-  let pass = 'soewandhie2026';
-  if (role === 'cathlab') {
-    nip = 'cathlab';
-    pass = '123456';
-  } else if (role === 'new_account') {
-    nip = '199508102022032008';
-    pass = 'soewandhie2026';
-    localStorage.removeItem('siirs_ward_selected_' + nip);
-  } else {
-    nip = document.getElementById('login-nip')?.value.trim() || '199204152020121004';
+  const roleDefaultNips = {
+    cathlab: 'cathlab',
+    admin_yanmed: '199204152020121004',
+    igd_admission: '199508102022032008'
+  };
+  const nip = roleDefaultNips[role] || '';
+  const nipInput = document.getElementById('login-nip');
+  if (nipInput && nip) {
+    nipInput.value = nip;
+    document.getElementById('login-password')?.focus();
+    showToast(`NIP untuk ${role} diisikan. Masukkan kata sandi jaga Anda.`, 'info');
   }
-
-  const authResult = await authenticatePetugas(nip, pass, role);
-  if (!authResult.success) {
-    showToast(authResult.message, 'warn');
-    return;
-  }
-
-  let effectiveRole = authResult.role || role;
-  if (role === 'new_account') {
-    effectiveRole = 'new_account';
-  }
-
-  createSecureSession({
-    user: ROLE_META[effectiveRole].user,
-    nip: authResult.nip,
-    role: effectiveRole,
-    allowedWard: ROLE_META[effectiveRole].allowedWard
-  });
-
-  enterDashboardWithRole(effectiveRole, authResult.nip);
 }
 
 export function openTopLoginModal() {
   document.getElementById('top-login-modal')?.classList.remove('hidden');
+  document.getElementById('modal-nip')?.focus();
 }
 
 export function closeTopLoginModal() {
   document.getElementById('top-login-modal')?.classList.add('hidden');
+  const passEl = document.getElementById('modal-password');
+  if (passEl) passEl.value = '';
 }
 
 export async function submitModalLogin() {
-  const nip = document.getElementById('modal-nip')?.value.trim() || '199204152020121004';
+  const nip = document.getElementById('modal-nip')?.value.trim();
+  const pass = document.getElementById('modal-password')?.value;
   const role = document.getElementById('modal-role')?.value || 'admin_yanmed';
-  const pass = nip.toLowerCase() === 'cathlab' ? '123456' : 'soewandhie2026';
-  
+
+  if (!nip || !pass) {
+    showToast('NIP dan kata sandi wajib diisi.', 'warn');
+    return;
+  }
+
   const authResult = await authenticatePetugas(nip, pass, role);
   if (!authResult.success) {
     showToast(authResult.message, 'warn');
@@ -203,13 +191,14 @@ export async function submitModalLogin() {
   closeTopLoginModal();
   const effectiveRole = authResult.role || role;
   createSecureSession({
-    user: ROLE_META[effectiveRole].user,
+    user: ROLE_META[effectiveRole]?.user || authResult.nip,
     nip: authResult.nip,
     role: effectiveRole,
-    allowedWard: ROLE_META[effectiveRole].allowedWard
+    allowedWard: ROLE_META[effectiveRole]?.allowedWard || 'NONE'
   });
 
   enterDashboardWithRole(effectiveRole, authResult.nip);
+  showToast(`Selamat bertugas, ${ROLE_META[effectiveRole]?.user || authResult.nip}`, 'success');
 }
 
 export function enterPublicDisplay() {
@@ -299,6 +288,16 @@ export function setNewAccountLockdown(active) {
 }
 
 export function switchRole(role, nip = appState.currentNip) {
+  if (role !== 'public_display') {
+    const session = getActiveSession();
+    if (!session || !session.role) {
+      showToast('Akses ditolak. Silakan login dengan kredensial petugas.', 'warn');
+      const activeSwitcher = document.getElementById('active-role-switcher');
+      if (activeSwitcher) activeSwitcher.value = 'public_display';
+      return;
+    }
+  }
+
   appState.currentRole = role;
   const meta = ROLE_META[role] || ROLE_META.admin_yanmed;
   const activeSwitcher = document.getElementById('active-role-switcher');
@@ -326,6 +325,7 @@ export function switchRole(role, nip = appState.currentNip) {
   const isPublic = role === 'public_display';
   document.getElementById('public-mode-banner')?.classList.toggle('hidden', !isPublic);
   document.getElementById('main-nav-tabs')?.classList.toggle('hidden', isPublic);
+  document.getElementById('active-role-switcher')?.classList.toggle('hidden', isPublic);
 
   // Alur pengalihan akun baru
   if (role === 'new_account') {

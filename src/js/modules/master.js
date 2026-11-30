@@ -8,10 +8,6 @@ import { getSupabase, getConnectionState } from '../supabaseClient.js';
 import { appState, WARDS_DATA } from '../state.js';
 import { showToast } from '../ui/toast.js';
 
-// Kunci layanan service role untuk query administratif (master app_users)
-const ADMIN_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndoYmluYXJ2eW5ieWVtdnFiZmpnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NzAwNTM2MywiZXhwIjoyMDcyNTgxMzYzfQ.HZvmn2v9F6TaBe_qbY_D3ijNz6JTRl-H4PD7Fql7Wh8';
-const SUPABASE_URL = 'https://whbinarvynbyemvqbfjg.supabase.co';
-
 let currentMasterCategory = 'ruangan';
 let masterCache = {
   ruangan: [],
@@ -128,17 +124,14 @@ export async function loadMasterData(category = currentMasterCategory, forceRefr
         masterCache.doctor = getFallbackDoctors();
       }
     } else if (category === 'users') {
-      // Query app_users menggunakan direct fetch dengan service_role untuk hak administratif admin_yanmed
       try {
-        const resp = await fetch(`${SUPABASE_URL}/rest/v1/app_users?select=id,username,role,created_at,updated_at&order=created_at.desc`, {
-          headers: {
-            'apikey': ADMIN_SERVICE_KEY,
-            'Authorization': `Bearer ${ADMIN_SERVICE_KEY}`
+        if (client && conn.isConnected) {
+          const { data: uData, error: uErr } = await client.rpc('siirs_get_master_users');
+          if (!uErr && uData) {
+            masterCache.users = uData;
+          } else {
+            masterCache.users = getFallbackUsers();
           }
-        });
-        if (resp.ok) {
-          const uData = await resp.json();
-          masterCache.users = uData;
         } else {
           masterCache.users = getFallbackUsers();
         }
@@ -652,18 +645,13 @@ export async function submitMasterForm(event) {
       if (!username) throw new Error('NIP / Username wajib diisi');
 
       if (id) {
-        // Update role user via service_role endpoint
-        const resp = await fetch(`${SUPABASE_URL}/rest/v1/app_users?id=eq.${id}`, {
-          method: 'PATCH',
-          headers: {
-            'apikey': ADMIN_SERVICE_KEY,
-            'Authorization': `Bearer ${ADMIN_SERVICE_KEY}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({ role })
-        });
-        if (!resp.ok) throw new Error('Gagal memperbarui peran pengguna di database');
+        if (client && conn.isConnected) {
+          const { data: rpcRes, error: rpcErr } = await client.rpc('siirs_update_user_role', {
+            p_user_id: id,
+            p_role: role
+          });
+          if (rpcErr || (rpcRes && !rpcRes.success)) throw new Error('Gagal memperbarui peran pengguna di database');
+        }
         const idx = masterCache.users.findIndex(u => u.id === id);
         if (idx >= 0) masterCache.users[idx].role = role;
         showToast(`Peran petugas "${username}" diperbarui menjadi "${role}"`, 'success');
