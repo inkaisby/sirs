@@ -39,31 +39,43 @@ function getNowDateTimeStr() {
   return `${d}/${m}/${y} ${h}:${min}:${s}`;
 }
 
+// Opsi Skema Pembiayaan Standar RSUD Dr. M. Soewandhie Surabaya
+export const PEMBIAYAAN_OPTIONS = [
+  'Umum',
+  'PBI',
+  'NPBI 1',
+  'NPBI 2',
+  'NPBI 3',
+  'JKK',
+  'Asuransi Lain',
+  'Piutang'
+];
+
 // Kumpulan data sampel awal pasien RSUD Dr. M. Soewandhie Surabaya
 const PATIENT_SAMPLES = [
-  { norm: '01-24-89', name: 'Ny. Siti Aminah', age: '58 Th', diag: 'Dyspepsia Syndrome + HT Gr. II', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Siti Rahayu, S.Kep', admisi: 'Ahmad Fauzi', jam: '25/11/2026 08:30:00', asal: 'IGD Triage Bed K1' },
-  { norm: '02-18-45', name: 'Tn. Bambang Sutrisno', age: '62 Th', diag: 'DM Tipe 2 + Ulkus Pedis Dextra', tglMrs: '24/11/2026', lama: '5 Hari', pembiayaan: 'BPJS Non PBI', dari: 'Poli Bedah', pinru: 'Rencana Bedah', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '24/11/2026 10:15:00', asal: 'Poli Bedah Umum' },
-  { norm: '01-92-33', name: 'Ny. Sri Wahyuni', age: '47 Th', diag: 'Pneumonia Komuniti + PPOK Eksaserbasi', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '26/11/2026 13:45:00', asal: 'IGD Triage Bed K4' },
-  { norm: '03-55-71', name: 'Tn. M. Sholeh', age: '54 Th', diag: 'Post Laparatomi Appendisitis Perforasi H-2', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '26/11/2026 19:20:00', asal: 'IGD Bedah Cito' },
-  { norm: '02-88-14', name: 'Ny. Kartini', age: '71 Th', diag: 'CVA Infark Trombotik + Afasia Motorik', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'Jamkesda Sby', dari: 'IGD P1', pinru: 'Rencana Teratai', penerima: 'Ns. Siti Rahayu', admisi: 'Dewi Sartika', jam: '25/11/2026 06:10:00', asal: 'IGD Triage Bed K2' },
-  { norm: '04-12-67', name: 'Tn. Agus Prasetyo', age: '39 Th', diag: 'Gagal Jantung Kongestif (CHF NYHA III)', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'BPJS Non PBI', dari: 'Poli Jantung', pinru: 'Rencana Cathlab', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 11:00:00', asal: 'Poli Spesialis Jantung' },
-  { norm: '01-77-90', name: 'Ny. Indah Lestari', age: '33 Th', diag: 'Demam Berdarah Dengue (DBD Gr. II)', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '27/11/2026 16:30:00', asal: 'IGD Triage Bed K7' },
-  { norm: '03-44-25', name: 'Tn. Eko Wahyudi', age: '66 Th', diag: 'CKD Stage V on HD Reguler + Anemia', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'BPJS PBI', dari: 'Hemodialisa', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '25/11/2026 14:00:00', asal: 'Unit Hemodialisa' },
+  { norm: '01-24-89', name: 'Ny. Siti Aminah', age: '58 Th', diag: 'Dyspepsia Syndrome + HT Gr. II', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'PBI', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Siti Rahayu, S.Kep', admisi: 'Ahmad Fauzi', jam: '25/11/2026 08:30:00', asal: 'IGD Triage Bed K1' },
+  { norm: '02-18-45', name: 'Tn. Bambang Sutrisno', age: '62 Th', diag: 'DM Tipe 2 + Ulkus Pedis Dextra', tglMrs: '24/11/2026', lama: '5 Hari', pembiayaan: 'NPBI 1', dari: 'Poli Bedah', pinru: 'Rencana Bedah', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '24/11/2026 10:15:00', asal: 'Poli Bedah Umum' },
+  { norm: '01-92-33', name: 'Ny. Sri Wahyuni', age: '47 Th', diag: 'Pneumonia Komuniti + PPOK Eksaserbasi', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'PBI', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '26/11/2026 13:45:00', asal: 'IGD Triage Bed K4' },
+  { norm: '03-55-71', name: 'Tn. M. Sholeh', age: '54 Th', diag: 'Post Laparatomi Appendisitis Perforasi H-2', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'NPBI 2', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '26/11/2026 19:20:00', asal: 'IGD Bedah Cito' },
+  { norm: '02-88-14', name: 'Ny. Kartini', age: '71 Th', diag: 'CVA Infark Trombotik + Afasia Motorik', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'PBI', dari: 'IGD P1', pinru: 'Rencana Teratai', penerima: 'Ns. Siti Rahayu', admisi: 'Dewi Sartika', jam: '25/11/2026 06:10:00', asal: 'IGD Triage Bed K2' },
+  { norm: '04-12-67', name: 'Tn. Agus Prasetyo', age: '39 Th', diag: 'Gagal Jantung Kongestif (CHF NYHA III)', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'NPBI 1', dari: 'Poli Jantung', pinru: 'Rencana Cathlab', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 11:00:00', asal: 'Poli Spesialis Jantung' },
+  { norm: '01-77-90', name: 'Ny. Indah Lestari', age: '33 Th', diag: 'Demam Berdarah Dengue (DBD Gr. II)', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'PBI', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '27/11/2026 16:30:00', asal: 'IGD Triage Bed K7' },
+  { norm: '03-44-25', name: 'Tn. Eko Wahyudi', age: '66 Th', diag: 'CKD Stage V on HD Reguler + Anemia', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'PBI', dari: 'Hemodialisa', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '25/11/2026 14:00:00', asal: 'Unit Hemodialisa' },
   { norm: '02-39-81', name: 'Ny. Endang Susilowati', age: '51 Th', diag: 'Gastritis Erosif Kronik + Melena', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'Umum', dari: 'Poli Dalam', pinru: 'Rencana Pulang (PP)', penerima: 'Ns. Siti Rahayu', admisi: 'Dewi Sartika', jam: '26/11/2026 09:20:00', asal: 'Poli Penyakit Dalam' },
-  { norm: '01-65-42', name: 'Tn. Achmad Rizal', age: '43 Th', diag: 'Fraktur Cruris Dextra Post Pasang Gips', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'BPJS Non PBI', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 18:40:00', asal: 'IGD Triage Bed K9' },
-  { norm: '04-80-19', name: 'Ny. Suparni', age: '64 Th', diag: 'Vertigo Perifer Akut + HT Emergensi', tglMrs: '28/11/2026', lama: '1 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '28/11/2026 05:30:00', asal: 'IGD Triage Bed K3' },
-  { norm: '02-73-58', name: 'Tn. Joko Widodo', age: '59 Th', diag: 'BPH Retensi Urin Post Kateterisasi', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'BPJS PBI', dari: 'Poli Urologi', pinru: 'Rencana Pulang (PP)', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '27/11/2026 10:50:00', asal: 'Poli Spesialis Urologi' },
-  { norm: '03-91-24', name: 'Ny. Mariani', age: '38 Th', diag: 'Kista Ovarium Terpuntir Post Laparoskopi', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'BPJS Non PBI', dari: 'Poli Kandungan', pinru: 'Tidak / Tetap', penerima: 'Ns. Siti Rahayu', admisi: 'Dewi Sartika', jam: '26/11/2026 12:15:00', asal: 'Poli Kandungan' },
-  { norm: '01-84-63', name: 'Tn. Sugeng Riyadi', age: '52 Th', diag: 'Kolesistitis Akut Kalkulosa', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'BPJS PBI', dari: 'IGD P2', pinru: 'Rencana Operasi', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 20:10:00', asal: 'IGD Triage Bed K8' },
+  { norm: '01-65-42', name: 'Tn. Achmad Rizal', age: '43 Th', diag: 'Fraktur Cruris Dextra Post Pasang Gips', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'JKK', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 18:40:00', asal: 'IGD Triage Bed K9' },
+  { norm: '04-80-19', name: 'Ny. Suparni', age: '64 Th', diag: 'Vertigo Perifer Akut + HT Emergensi', tglMrs: '28/11/2026', lama: '1 Hari', pembiayaan: 'NPBI 3', dari: 'IGD P1', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '28/11/2026 05:30:00', asal: 'IGD Triage Bed K3' },
+  { norm: '02-73-58', name: 'Tn. Joko Widodo', age: '59 Th', diag: 'BPH Retensi Urin Post Kateterisasi', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'PBI', dari: 'Poli Urologi', pinru: 'Rencana Pulang (PP)', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '27/11/2026 10:50:00', asal: 'Poli Spesialis Urologi' },
+  { norm: '03-91-24', name: 'Ny. Mariani', age: '38 Th', diag: 'Kista Ovarium Terpuntir Post Laparoskopi', tglMrs: '26/11/2026', lama: '3 Hari', pembiayaan: 'Asuransi Lain', dari: 'Poli Kandungan', pinru: 'Tidak / Tetap', penerima: 'Ns. Siti Rahayu', admisi: 'Dewi Sartika', jam: '26/11/2026 12:15:00', asal: 'Poli Kandungan' },
+  { norm: '01-84-63', name: 'Tn. Sugeng Riyadi', age: '52 Th', diag: 'Kolesistitis Akut Kalkulosa', tglMrs: '27/11/2026', lama: '2 Hari', pembiayaan: 'Piutang', dari: 'IGD P2', pinru: 'Rencana Operasi', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '27/11/2026 20:10:00', asal: 'IGD Triage Bed K8' },
   { norm: '04-26-95', name: 'Ny. Wulandari', age: '29 Th', diag: 'GEA Akut Dehidrasi Sedang', tglMrs: '28/11/2026', lama: '1 Hari', pembiayaan: 'Umum', dari: 'IGD P2', pinru: 'Tidak / Tetap', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '28/11/2026 02:40:00', asal: 'IGD Triage Bed K5' },
-  { norm: '02-50-37', name: 'Tn. Hendra Gunawan', age: '60 Th', diag: 'Hepatitis Akut + Ikterus Obstruktif', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'BPJS PBI', dari: 'Poli Dalam', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '25/11/2026 15:30:00', asal: 'Poli Penyakit Dalam' }
+  { norm: '02-50-37', name: 'Tn. Hendra Gunawan', age: '60 Th', diag: 'Hepatitis Akut + Ikterus Obstruktif', tglMrs: '25/11/2026', lama: '4 Hari', pembiayaan: 'PBI', dari: 'Poli Dalam', pinru: 'Tidak / Tetap', penerima: 'Ns. Dian Anggraeni', admisi: 'Ahmad Fauzi', jam: '25/11/2026 15:30:00', asal: 'Poli Penyakit Dalam' }
 ];
 
 const INDEN_SAMPLES = [
-  { norm: '05-11-82', name: 'Tn. Hendra Wijaya', age: '48 Th', diag: 'Obs Penurunan Kesadaran susp Ensefalopati', pembiayaan: 'BPJS PBI', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Siti Rahayu', admisi: 'Ahmad Fauzi', jam: '28/11/2026 09:15:00', asal: 'IGD Triage Bed K2' },
-  { norm: '05-23-40', name: 'Ny. Kusmawati', age: '53 Th', diag: 'Hematemesis Melena ec Sirosis Hepatis', pembiayaan: 'BPJS PBI', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '28/11/2026 10:20:00', asal: 'IGD Triage Bed K4' },
-  { norm: '05-39-16', name: 'An. Alkhalifi', age: '12 Th', diag: 'Anemia Gravis susp Thalasemia', pembiayaan: 'BPJS Non PBI', dari: 'IGD Triage P2', pinru: 'Inden Bangsal', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '28/11/2026 11:05:00', asal: 'IGD Triage Bed K3' },
-  { norm: '05-47-92', name: 'Tn. Rudi Hartono', age: '61 Th', diag: 'STEMI Inferior Post Trombolisis', pembiayaan: 'BPJS PBI', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Dian Anggraeni', admisi: 'Dewi Sartika', jam: '28/11/2026 12:00:00', asal: 'IGD Triage Bed K6' }
+  { norm: '05-11-82', name: 'Tn. Hendra Wijaya', age: '48 Th', diag: 'Obs Penurunan Kesadaran susp Ensefalopati', pembiayaan: 'PBI', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Siti Rahayu', admisi: 'Ahmad Fauzi', jam: '28/11/2026 09:15:00', asal: 'IGD Triage Bed K2' },
+  { norm: '05-23-40', name: 'Ny. Kusmawati', age: '53 Th', diag: 'Hematemesis Melena ec Sirosis Hepatis', pembiayaan: 'NPBI 2', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Budi Santoso', admisi: 'Rina Andriani', jam: '28/11/2026 10:20:00', asal: 'IGD Triage Bed K4' },
+  { norm: '05-39-16', name: 'An. Alkhalifi', age: '12 Th', diag: 'Anemia Gravis susp Thalasemia', pembiayaan: 'NPBI 1', dari: 'IGD Triage P2', pinru: 'Inden Bangsal', penerima: 'Ns. Ratna Dewi', admisi: 'Hadi Kusuma', jam: '28/11/2026 11:05:00', asal: 'IGD Triage Bed K3' },
+  { norm: '05-47-92', name: 'Tn. Rudi Hartono', age: '61 Th', diag: 'STEMI Inferior Post Trombolisis', pembiayaan: 'JKK', dari: 'IGD Triage P1', pinru: 'Inden Bangsal', penerima: 'Ns. Dian Anggraeni', admisi: 'Dewi Sartika', jam: '28/11/2026 12:00:00', asal: 'IGD Triage Bed K6' }
 ];
 
 // Katalog Definisi Tempat Tidur Riil per Bangsal (RSUD Dr. M. Soewandhie)
@@ -150,7 +162,7 @@ function getWardBedRecords(ward) {
           diag: '',
           tglMrs: '',
           lama: '',
-          pembiayaan: 'BPJS PBI',
+          pembiayaan: 'PBI',
           dari: '',
           pinru: 'Tidak / Tetap',
           penerima: '',
@@ -241,7 +253,7 @@ function getWardBedRecords(ward) {
           diag: '',
           tglMrs: '',
           lama: '',
-          pembiayaan: 'BPJS PBI',
+          pembiayaan: 'PBI',
           dari: '',
           pinru: 'Tidak / Tetap',
           penerima: '',
@@ -503,11 +515,14 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
                   8. Pembiayaan
                 </label>
                 <select id="modal-inp-pembiayaan" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition cursor-pointer outline-none">
-                  <option value="BPJS PBI">BPJS PBI</option>
-                  <option value="BPJS Non PBI">BPJS Mandiri (Non PBI)</option>
-                  <option value="Jamkesda Sby">Jamkesda Surabaya</option>
-                  <option value="Umum">Umum / Biaya Sendiri</option>
-                  <option value="Asuransi Lain">Asuransi Swasta</option>
+                  <option value="Umum">Umum</option>
+                  <option value="PBI" selected>PBI</option>
+                  <option value="NPBI 1">NPBI 1</option>
+                  <option value="NPBI 2">NPBI 2</option>
+                  <option value="NPBI 3">NPBI 3</option>
+                  <option value="JKK">JKK</option>
+                  <option value="Asuransi Lain">Asuransi Lain</option>
+                  <option value="Piutang">Piutang</option>
                 </select>
               </div>
 
@@ -626,7 +641,7 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
       form.querySelector('#modal-inp-diag').value = r.diag || '';
       form.querySelector('#modal-inp-tgl-mrs').value = r.tglMrs || getTodayDateStr();
       form.querySelector('#modal-inp-lama').value = r.lama || '1 Hari';
-      form.querySelector('#modal-inp-pembiayaan').value = r.pembiayaan || 'BPJS PBI';
+      form.querySelector('#modal-inp-pembiayaan').value = r.pembiayaan || 'PBI';
       form.querySelector('#modal-inp-dari').value = r.dari || 'IGD P1';
       form.querySelector('#modal-inp-pinru').value = r.pinru || 'Tidak / Tetap';
       form.querySelector('#modal-inp-penerima').value = r.penerima || '';
@@ -750,7 +765,7 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
     r.diag = diag || 'Observasi Medis Lanjutan';
     r.tglMrs = form.querySelector('#modal-inp-tgl-mrs')?.value.trim() || getTodayDateStr();
     r.lama = form.querySelector('#modal-inp-lama')?.value.trim() || '1 Hari';
-    r.pembiayaan = form.querySelector('#modal-inp-pembiayaan')?.value || 'BPJS PBI';
+    r.pembiayaan = form.querySelector('#modal-inp-pembiayaan')?.value || 'PBI';
     r.dari = form.querySelector('#modal-inp-dari')?.value.trim() || 'IGD P1';
     r.pinru = form.querySelector('#modal-inp-pinru')?.value || 'Tidak / Tetap';
     r.penerima = form.querySelector('#modal-inp-penerima')?.value.trim() || '';
@@ -908,7 +923,7 @@ export function renderStandardWard(ward, container, canEdit, meta) {
           renderSidebarWards();
         }
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   const counts = getWardBedCounts(ward);
@@ -1021,11 +1036,11 @@ function renderFilteredBody(ward, container, canEdit, meta) {
 
     if (patientSearchQuery) {
       const match = (r.norm || '').toLowerCase().includes(patientSearchQuery) ||
-                    (r.name || '').toLowerCase().includes(patientSearchQuery) ||
-                    (r.diag || '').toLowerCase().includes(patientSearchQuery) ||
-                    (r.bedCode || '').toLowerCase().includes(patientSearchQuery) ||
-                    (r.pembiayaan || '').toLowerCase().includes(patientSearchQuery) ||
-                    (r.asal || '').toLowerCase().includes(patientSearchQuery);
+        (r.name || '').toLowerCase().includes(patientSearchQuery) ||
+        (r.diag || '').toLowerCase().includes(patientSearchQuery) ||
+        (r.bedCode || '').toLowerCase().includes(patientSearchQuery) ||
+        (r.pembiayaan || '').toLowerCase().includes(patientSearchQuery) ||
+        (r.asal || '').toLowerCase().includes(patientSearchQuery);
       if (!match) continue;
     }
 
@@ -1301,13 +1316,13 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
       <!-- 3. No. RM (Sticky Left: 178px - Klik untuk Drawer Detail & Rekam Pasien) -->
       <td class="py-2 px-2 text-center sticky left-[178px] z-20 bg-white group-hover:bg-blue-50 transition border-r border-slate-200/80 font-mono text-[11px] font-bold text-slate-700 w-[120px] min-w-[120px] max-w-[120px] whitespace-nowrap">
         ${isPublic ? '***-***' : (
-          r.norm
-            ? `<button type="button" class="btn-open-patient-drawer px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 hover:border-blue-300 transition font-mono font-bold tracking-tight shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer mx-auto group/rm whitespace-nowrap" title="Klik untuk Buka Detail &amp; Edit Pasien">
+        r.norm
+          ? `<button type="button" class="btn-open-patient-drawer px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 border border-blue-200/80 hover:border-blue-300 transition font-mono font-bold tracking-tight shadow-2xs inline-flex items-center justify-center gap-1.5 cursor-pointer mx-auto group/rm whitespace-nowrap" title="Klik untuk Buka Detail &amp; Edit Pasien">
                  <span class="whitespace-nowrap tracking-normal">${r.norm}</span>
                  <svg class="w-3 h-3 opacity-50 group-hover/rm:opacity-100 transition text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                </button>`
-            : `<button type="button" class="btn-open-add-patient-modal-row px-2.5 py-0.5 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50 border border-dashed border-slate-200 hover:border-blue-300 transition cursor-pointer text-[10px] font-bold whitespace-nowrap" title="Input Data Pasien ke Bed Ini">+ RM</button>`
-        )}
+          : `<button type="button" class="btn-open-add-patient-modal-row px-2.5 py-0.5 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50 border border-dashed border-slate-200 hover:border-blue-300 transition cursor-pointer text-[10px] font-bold whitespace-nowrap" title="Input Data Pasien ke Bed Ini">+ RM</button>`
+      )}
       </td>
 
       <!-- 4. Nama Pasien (Floating / Sticky Left: 298px) -->
@@ -1342,10 +1357,15 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
       <td class="py-2.5 px-2 min-w-[145px] whitespace-nowrap">
         ${canEdit ? `
           <select data-field="pembiayaan" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
-            <option value="BPJS PBI" ${r.pembiayaan === 'BPJS PBI' ? 'selected' : ''}>BPJS PBI</option>
-            <option value="BPJS Non PBI" ${r.pembiayaan === 'BPJS Non PBI' ? 'selected' : ''}>BPJS Mandiri</option>
-            <option value="Jamkesda Sby" ${r.pembiayaan === 'Jamkesda Sby' ? 'selected' : ''}>Jamkesda</option>
             <option value="Umum" ${r.pembiayaan === 'Umum' ? 'selected' : ''}>Umum</option>
+            <option value="PBI" ${(r.pembiayaan === 'PBI' || r.pembiayaan === 'BPJS PBI' || r.pembiayaan === 'Jamkesda Sby') ? 'selected' : ''}>PBI</option>
+            <option value="NPBI 1" ${(r.pembiayaan === 'NPBI 1' || r.pembiayaan === 'BPJS Non PBI') ? 'selected' : ''}>NPBI 1</option>
+            <option value="NPBI 2" ${r.pembiayaan === 'NPBI 2' ? 'selected' : ''}>NPBI 2</option>
+            <option value="NPBI 3" ${r.pembiayaan === 'NPBI 3' ? 'selected' : ''}>NPBI 3</option>
+            <option value="JKK" ${r.pembiayaan === 'JKK' ? 'selected' : ''}>JKK</option>
+            <option value="Asuransi Lain" ${r.pembiayaan === 'Asuransi Lain' ? 'selected' : ''}>Asuransi Lain</option>
+            <option value="Piutang" ${r.pembiayaan === 'Piutang' ? 'selected' : ''}>Piutang</option>
+            ${r.pembiayaan && !['Umum', 'PBI', 'NPBI 1', 'NPBI 2', 'NPBI 3', 'JKK', 'Asuransi Lain', 'Piutang', 'BPJS PBI', 'BPJS Non PBI', 'Jamkesda Sby'].includes(r.pembiayaan) ? `<option value="${r.pembiayaan}" selected>${r.pembiayaan}</option>` : ''}
           </select>
         ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pembiayaan || '—'}</span>`}
       </td>
@@ -1504,7 +1524,7 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
         r.diag = '';
         r.tglMrs = '';
         r.lama = '';
-        r.pembiayaan = 'BPJS PBI';
+        r.pembiayaan = 'PBI';
         r.dari = '';
         r.pinru = 'Tidak / Tetap';
         r.penerima = '';

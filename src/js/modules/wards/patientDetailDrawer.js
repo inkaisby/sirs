@@ -129,7 +129,7 @@ function buildWhatsAppResumeText(record, ward) {
   const diagSekunder = record.diagSekunder || '—';
   const dpjp = record.dpjp || '—';
   const pinru = record.pinru || 'Tidak / Tetap';
-  const pembiayaan = record.pembiayaan || 'BPJS PBI';
+  const pembiayaan = record.pembiayaan || 'PBI';
   const noSep = record.noSep || '—';
   const td = record.td || '120/80';
   const hr = record.hr || '82';
@@ -732,11 +732,15 @@ function renderTabContentHtml(r, ward, canEdit) {
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Skema Pembiayaan</label>
               ${canEdit ? `
                 <select data-drawer-field="pembiayaan" class="${selectClass} font-bold">
-                  <option value="BPJS PBI" ${r.pembiayaan === 'BPJS PBI' ? 'selected' : ''}>BPJS Kesehatan (PBI)</option>
-                  <option value="BPJS Non PBI" ${r.pembiayaan === 'BPJS Non PBI' ? 'selected' : ''}>BPJS Mandiri (Non PBI)</option>
-                  <option value="Jamkesda Sby" ${r.pembiayaan === 'Jamkesda Sby' ? 'selected' : ''}>Jamkesda Pemkot Surabaya</option>
-                  <option value="Umum" ${r.pembiayaan === 'Umum' ? 'selected' : ''}>Umum / Biaya Sendiri</option>
-                  <option value="Asuransi Lain" ${r.pembiayaan === 'Asuransi Lain' ? 'selected' : ''}>Asuransi Swasta / Perusahaan</option>
+                  <option value="Umum" ${r.pembiayaan === 'Umum' ? 'selected' : ''}>Umum</option>
+                  <option value="PBI" ${(r.pembiayaan === 'PBI' || r.pembiayaan === 'BPJS PBI' || r.pembiayaan === 'Jamkesda Sby') ? 'selected' : ''}>PBI</option>
+                  <option value="NPBI 1" ${(r.pembiayaan === 'NPBI 1' || r.pembiayaan === 'BPJS Non PBI') ? 'selected' : ''}>NPBI 1</option>
+                  <option value="NPBI 2" ${r.pembiayaan === 'NPBI 2' ? 'selected' : ''}>NPBI 2</option>
+                  <option value="NPBI 3" ${r.pembiayaan === 'NPBI 3' ? 'selected' : ''}>NPBI 3</option>
+                  <option value="JKK" ${r.pembiayaan === 'JKK' ? 'selected' : ''}>JKK</option>
+                  <option value="Asuransi Lain" ${r.pembiayaan === 'Asuransi Lain' ? 'selected' : ''}>Asuransi Lain</option>
+                  <option value="Piutang" ${r.pembiayaan === 'Piutang' ? 'selected' : ''}>Piutang</option>
+                  ${r.pembiayaan && !['Umum', 'PBI', 'NPBI 1', 'NPBI 2', 'NPBI 3', 'JKK', 'Asuransi Lain', 'Piutang', 'BPJS PBI', 'BPJS Non PBI', 'Jamkesda Sby'].includes(r.pembiayaan) ? `<option value="${r.pembiayaan}" selected>${r.pembiayaan}</option>` : ''}
                 </select>
               ` : `<input type="text" value="${r.pembiayaan || '—'}" readonly class="${inputClass}" />`}
             </div>
