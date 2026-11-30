@@ -295,9 +295,14 @@ function renderMasterTable(category) {
             </span>
           </td>
           <td class="px-4 py-3 text-right">
-            <button type="button" onclick="openEditMasterModal('ruangan', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
-              Edit
-            </button>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" onclick="openEditMasterModal('ruangan', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
+                Edit
+              </button>
+              <button type="button" onclick="confirmDeleteMasterItem('ruangan', '${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Ruangan">
+                Hapus
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -325,15 +330,21 @@ function renderMasterTable(category) {
             </span>
           </td>
           <td class="px-4 py-3 text-right">
-            <button type="button" onclick="openEditMasterModal('doctor', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
-              Edit
-            </button>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" onclick="openEditMasterModal('doctor', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
+                Edit
+              </button>
+              <button type="button" onclick="confirmDeleteMasterItem('doctor', '${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Dokter">
+                Hapus
+              </button>
+            </div>
           </td>
         </tr>
       `;
     } else if (category === 'users') {
       const roleBadge = getRoleDisplayBadge(item.role);
       const formattedDate = item.created_at ? new Date(item.created_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+      const isProtected = ['admin', '199204152020121004', 'cathlab'].includes((item.username || '').toLowerCase());
       rowsHtml += `
         <tr class="${bgRow} hover:bg-blue-50/40 transition border-b border-slate-100">
           <td class="px-4 py-3 font-bold text-slate-800 flex items-center gap-2">
@@ -356,9 +367,20 @@ function renderMasterTable(category) {
             </span>
           </td>
           <td class="px-4 py-3 text-right">
-            <button type="button" onclick="openEditMasterModal('users', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
-              Edit
-            </button>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" onclick="openEditMasterModal('users', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
+                Edit
+              </button>
+              ${isProtected ? `
+                <span class="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed" title="Akun sistem terlindungi">
+                  Kunci
+                </span>
+              ` : `
+                <button type="button" onclick="confirmDeleteMasterItem('users', '${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Akun">
+                  Hapus
+                </button>
+              `}
+            </div>
           </td>
         </tr>
       `;
@@ -381,9 +403,14 @@ function renderMasterTable(category) {
             </span>
           </td>
           <td class="px-4 py-3 text-right">
-            <button type="button" onclick="openEditMasterModal('tindakan', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
-              Edit
-            </button>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" onclick="openEditMasterModal('tindakan', '${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition cursor-pointer">
+                Edit
+              </button>
+              <button type="button" onclick="confirmDeleteMasterItem('tindakan', '${item.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Tindakan">
+                Hapus
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -590,6 +617,7 @@ export async function submitMasterForm(event) {
   if (event) event.preventDefault();
   const id = document.getElementById('modal-master-id')?.value || null;
   const client = getSupabase();
+  const conn = getConnectionState();
 
   try {
     if (currentMasterCategory === 'ruangan') {
@@ -604,14 +632,22 @@ export async function submitMasterForm(event) {
       const payload = { nama, kode, kapasitas, kategori, aktif };
 
       if (id) {
-        if (client) await client.from('ruangan').update(payload).eq('id', id);
+        if (client && conn.isConnected) {
+          const { error } = await client.from('ruangan').update(payload).eq('id', id);
+          if (error) throw error;
+        }
         const idx = masterCache.ruangan.findIndex(r => r.id === id);
         if (idx >= 0) masterCache.ruangan[idx] = { ...masterCache.ruangan[idx], ...payload };
         showToast(`Ruangan "${nama}" berhasil diperbarui`, 'success');
       } else {
-        const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'room_' + Date.now();
-        if (client) await client.from('ruangan').insert([{ ...payload, id: newId }]);
-        masterCache.ruangan.unshift({ ...payload, id: newId });
+        if (client && conn.isConnected) {
+          const { data, error } = await client.from('ruangan').insert([payload]).select().single();
+          if (error) throw error;
+          masterCache.ruangan.unshift(data || { ...payload, id: 'room_' + Date.now() });
+        } else {
+          const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'room_' + Date.now();
+          masterCache.ruangan.unshift({ ...payload, id: newId });
+        }
         showToast(`Ruangan baru "${nama}" berhasil ditambahkan`, 'success');
       }
     } else if (currentMasterCategory === 'doctor') {
@@ -624,18 +660,41 @@ export async function submitMasterForm(event) {
 
       if (!nama_dokter) throw new Error('Nama dokter wajib diisi');
 
-      const payload = { nama_dokter, spesialis, kontak, nomor_sip, nomor_str, status, status_aktif: status };
+      if (client && conn.isConnected) {
+        const { data: res, error: err } = await client.rpc('siirs_upsert_master_doctor', {
+          p_id: id || null,
+          p_nama_dokter: nama_dokter,
+          p_spesialis: spesialis,
+          p_kontak: kontak,
+          p_nomor_sip: nomor_sip,
+          p_nomor_str: nomor_str,
+          p_status: status
+        });
 
-      if (id) {
-        if (client) await client.from('doctor').update(payload).eq('id', id);
-        const idx = masterCache.doctor.findIndex(d => d.id === id);
-        if (idx >= 0) masterCache.doctor[idx] = { ...masterCache.doctor[idx], ...payload };
-        showToast(`Data dokter "${nama_dokter}" berhasil diperbarui`, 'success');
+        if (err || (res && !res.success)) {
+          throw new Error(res?.message || err?.message || 'Gagal menyimpan data dokter');
+        }
+
+        const savedData = res.data;
+        if (id) {
+          const idx = masterCache.doctor.findIndex(d => d.id === id);
+          if (idx >= 0) masterCache.doctor[idx] = savedData;
+          showToast(`Data dokter "${nama_dokter}" berhasil diperbarui`, 'success');
+        } else {
+          masterCache.doctor.unshift(savedData);
+          showToast(`Dokter "${nama_dokter}" berhasil didaftarkan`, 'success');
+        }
       } else {
-        const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'doc_' + Date.now();
-        if (client) await client.from('doctor').insert([{ ...payload, id: newId }]);
-        masterCache.doctor.unshift({ ...payload, id: newId });
-        showToast(`Dokter "${nama_dokter}" berhasil didaftarkan`, 'success');
+        const payload = { nama_dokter, spesialis, kontak, nomor_sip, nomor_str, status, status_aktif: status };
+        if (id) {
+          const idx = masterCache.doctor.findIndex(d => d.id === id);
+          if (idx >= 0) masterCache.doctor[idx] = { ...masterCache.doctor[idx], ...payload };
+          showToast(`Data dokter "${nama_dokter}" diperbarui (offline)`, 'info');
+        } else {
+          const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'doc_' + Date.now();
+          masterCache.doctor.unshift({ ...payload, id: newId });
+          showToast(`Dokter "${nama_dokter}" ditambahkan (offline)`, 'info');
+        }
       }
     } else if (currentMasterCategory === 'users') {
       const username = document.getElementById('mfield-username')?.value.trim();
@@ -650,14 +709,42 @@ export async function submitMasterForm(event) {
             p_user_id: id,
             p_role: role
           });
-          if (rpcErr || (rpcRes && !rpcRes.success)) throw new Error('Gagal memperbarui peran pengguna di database');
+          if (rpcErr || (rpcRes && !rpcRes.success)) {
+            throw new Error(rpcRes?.message || rpcErr?.message || 'Gagal memperbarui peran pengguna di database');
+          }
         }
         const idx = masterCache.users.findIndex(u => u.id === id);
         if (idx >= 0) masterCache.users[idx].role = role;
         showToast(`Peran petugas "${username}" diperbarui menjadi "${role}"`, 'success');
       } else {
         if (!password || password.length < 6) throw new Error('Kata sandi minimal 6 karakter');
-        showToast(`Petugas "${username}" ditambahkan ke registri SIMRS`, 'success');
+
+        if (client && conn.isConnected) {
+          const { data: rpcRes, error: rpcErr } = await client.rpc('siirs_create_master_user', {
+            p_username: username,
+            p_password: password,
+            p_role: role
+          });
+          if (rpcErr || (rpcRes && !rpcRes.success)) {
+            throw new Error(rpcRes?.message || rpcErr?.message || 'Gagal mendaftarkan akun petugas');
+          }
+          masterCache.users.unshift({
+            id: rpcRes.id,
+            username: rpcRes.username,
+            role: rpcRes.role,
+            created_at: new Date().toISOString()
+          });
+          showToast(`Petugas "${username}" berhasil didaftarkan ke SIMRS`, 'success');
+        } else {
+          const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'usr_' + Date.now();
+          masterCache.users.unshift({
+            id: newId,
+            username,
+            role,
+            created_at: new Date().toISOString()
+          });
+          showToast(`Petugas "${username}" ditambahkan ke registri lokal`, 'info');
+        }
       }
     } else if (currentMasterCategory === 'tindakan') {
       const nama = document.getElementById('mfield-tindakan-nama')?.value.trim().toUpperCase();
@@ -669,14 +756,22 @@ export async function submitMasterForm(event) {
       const payload = { nama, urutan, aktif };
 
       if (id) {
-        if (client) await client.from('master_tindakan').update(payload).eq('id', id);
+        if (client && conn.isConnected) {
+          const { error } = await client.from('master_tindakan').update(payload).eq('id', id);
+          if (error) throw error;
+        }
         const idx = masterCache.tindakan.findIndex(t => t.id === id);
         if (idx >= 0) masterCache.tindakan[idx] = { ...masterCache.tindakan[idx], ...payload };
         showToast(`Tindakan "${nama}" berhasil diperbarui`, 'success');
       } else {
-        const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'act_' + Date.now();
-        if (client) await client.from('master_tindakan').insert([{ ...payload, id: newId }]);
-        masterCache.tindakan.push({ ...payload, id: newId });
+        if (client && conn.isConnected) {
+          const { data, error } = await client.from('master_tindakan').insert([payload]).select().single();
+          if (error) throw error;
+          masterCache.tindakan.push(data || { ...payload, id: 'act_' + Date.now() });
+        } else {
+          const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'act_' + Date.now();
+          masterCache.tindakan.push({ ...payload, id: newId });
+        }
         showToast(`Tindakan baru "${nama}" berhasil ditambahkan`, 'success');
       }
     }
@@ -686,6 +781,113 @@ export async function submitMasterForm(event) {
   } catch (err) {
     console.error('Error submitMasterForm:', err);
     showToast(err.message || 'Gagal menyimpan data master', 'error');
+  }
+}
+
+// =========================================================================
+// OPERASI HAPUS MASTER DATA (DELETE)
+// =========================================================================
+let pendingDeleteTarget = null;
+
+export function confirmDeleteMasterItem(category, id) {
+  const item = (masterCache[category] || []).find(it => it.id === id);
+  if (!item) {
+    showToast('Data master tidak ditemukan', 'error');
+    return;
+  }
+
+  pendingDeleteTarget = { category, id, item };
+
+  const modal = document.getElementById('modal-master-delete');
+  const subtitleEl = document.getElementById('modal-delete-subtitle');
+  const messageEl = document.getElementById('modal-delete-message');
+
+  let itemName = '';
+  if (category === 'ruangan') itemName = item.nama || item.kode || 'Ruangan';
+  else if (category === 'doctor') itemName = item.nama_dokter || 'Dokter';
+  else if (category === 'users') itemName = item.username || 'Petugas';
+  else if (category === 'tindakan') itemName = item.nama || 'Tindakan';
+
+  const categoryLabels = {
+    ruangan: 'Master Ruangan / Bangsal',
+    doctor: 'Master Dokter DPJP',
+    users: 'Akun Petugas SIMRS',
+    tindakan: 'Master Prosedur Tindakan'
+  };
+
+  if (subtitleEl) {
+    subtitleEl.textContent = categoryLabels[category] || 'Data Master';
+  }
+
+  if (messageEl) {
+    messageEl.innerHTML = `
+      Apakah Anda yakin ingin menghapus <strong>"${escapeHtml(itemName)}"</strong>?<br>
+      <span class="text-[11px] text-slate-500 mt-1 block">Jika data terkait riwayat rekam medis, status otomatis dialihkan menjadi Nonaktif demi menjaga integritas data.</span>
+    `;
+  }
+
+  if (modal) modal.classList.remove('hidden');
+}
+
+export function closeMasterDeleteModal() {
+  pendingDeleteTarget = null;
+  const modal = document.getElementById('modal-master-delete');
+  if (modal) modal.classList.add('hidden');
+}
+
+export async function executeDeleteMasterItem(forceHard = true) {
+  if (!pendingDeleteTarget) return;
+  const { category, id } = pendingDeleteTarget;
+  const client = getSupabase();
+  const conn = getConnectionState();
+
+  const btnConfirm = document.getElementById('btn-confirm-delete-master');
+  const btnText = document.getElementById('btn-confirm-delete-text');
+  if (btnConfirm) btnConfirm.disabled = true;
+  if (btnText) btnText.textContent = 'Menghapus...';
+
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+    if (client && conn.isConnected && isUuid) {
+      const { data: res, error: err } = await client.rpc('siirs_delete_master_data', {
+        p_category: category,
+        p_id: id,
+        p_force_hard_delete: forceHard
+      });
+
+      if (err || (res && !res.success)) {
+        throw new Error(res?.message || err?.message || 'Gagal menghapus data master');
+      }
+
+      if (res.action === 'soft_delete') {
+        const target = (masterCache[category] || []).find(it => it.id === id);
+        if (target) {
+          if (category === 'doctor') {
+            target.status = false;
+            target.status_aktif = false;
+          } else {
+            target.aktif = false;
+          }
+        }
+        showToast(res.message || 'Status data diubah menjadi nonaktif', 'info');
+      } else {
+        masterCache[category] = (masterCache[category] || []).filter(it => it.id !== id);
+        showToast(res.message || 'Data master berhasil dihapus', 'success');
+      }
+    } else {
+      masterCache[category] = (masterCache[category] || []).filter(it => it.id !== id);
+      showToast('Data berhasil dihapus dari memori', 'success');
+    }
+
+    closeMasterDeleteModal();
+    renderMasterTable(category);
+  } catch (err) {
+    console.error('Error executeDeleteMasterItem:', err);
+    showToast(err.message || 'Gagal menghapus data master', 'error');
+  } finally {
+    if (btnConfirm) btnConfirm.disabled = false;
+    if (btnText) btnText.textContent = 'Ya, Hapus Data';
   }
 }
 

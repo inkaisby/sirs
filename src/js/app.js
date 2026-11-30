@@ -104,7 +104,10 @@ import {
   openAddMasterModal,
   openEditMasterModal,
   closeMasterModal,
-  submitMasterForm
+  submitMasterForm,
+  confirmDeleteMasterItem,
+  closeMasterDeleteModal,
+  executeDeleteMasterItem
 } from './modules/master.js';
 
 // =========================================================================
@@ -169,6 +172,9 @@ window.openAddMasterModal = openAddMasterModal;
 window.openEditMasterModal = openEditMasterModal;
 window.closeMasterModal = closeMasterModal;
 window.submitMasterForm = submitMasterForm;
+window.confirmDeleteMasterItem = confirmDeleteMasterItem;
+window.closeMasterDeleteModal = closeMasterDeleteModal;
+window.executeDeleteMasterItem = executeDeleteMasterItem;
 
 // =========================================================================
 // INISIALISASI UTAMA SAAT HALAMAN DIMUAT

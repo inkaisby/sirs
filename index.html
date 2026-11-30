@@ -1551,6 +1551,33 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI HAPUS DATA MASTER -->
+  <div id="modal-master-delete" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 motion-view-enter">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </div>
+        <div>
+          <h4 class="text-base font-extrabold text-slate-900 leading-tight">Konfirmasi Hapus Data</h4>
+          <p id="modal-delete-subtitle" class="text-xs text-slate-500">Tindakan ini akan mempengaruhi data master</p>
+        </div>
+      </div>
+      <div id="modal-delete-message" class="text-xs text-slate-700 leading-relaxed font-medium bg-slate-50 p-3 rounded-xl border border-slate-200">
+        Apakah Anda yakin ingin menghapus data ini?
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeMasterDeleteModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 text-xs transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" id="btn-confirm-delete-master" onclick="executeDeleteMasterItem()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          <span id="btn-confirm-delete-text">Ya, Hapus Data</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Proteksi Akses & Runtime Loader SIIRS -->
   <script>
     document.addEventListener('keydown', function(e) {
