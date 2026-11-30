@@ -2,6 +2,7 @@ import { appState } from '../../state.js';
 import { showToast } from '../../ui/toast.js';
 import { escapeHtml } from '../../ui/sanitize.js';
 import { getConnectionState, updateBedStatusDb, saveBedPatientDetailsDb } from '../../supabaseClient.js';
+import { getMasterAsalUnitList, renderPinruOptions } from './renderers/standardWard.js';
 
 let activeDrawerRecord = null;
 let activeDrawerWard = null;
@@ -575,10 +576,13 @@ function renderTabContentHtml(r, ward, canEdit) {
               <input type="text" data-drawer-field="jam" value="${r.jam || '00:00:00'}" ${!canEdit ? 'readonly' : ''} placeholder="DD/MM/YYYY HH:mm:ss" class="${inputClass} font-mono text-[11px]" />
             </div>
 
-            <!-- Asal Masuk -->
+            <!-- Asal Masuk (Autofill dari Master Ruangan) -->
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Asal Masuk (Dari Unit)</label>
-              <input type="text" data-drawer-field="dari" value="${r.dari || ''}" ${!canEdit ? 'readonly' : ''} placeholder="IGD P1 / Poli Jantung..." class="${inputClass}" />
+              <input type="text" list="drawer-master-ruangan-dari-options" data-drawer-field="dari" value="${r.dari || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Pilih / ketik asal unit..." class="${inputClass}" autocomplete="off" />
+              <datalist id="drawer-master-ruangan-dari-options">
+                ${getMasterAsalUnitList().map(u => `<option value="${u}"></option>`).join('')}
+              </datalist>
             </div>
 
             <!-- Petugas ADMISI -->
@@ -639,17 +643,12 @@ function renderTabContentHtml(r, ward, canEdit) {
               <input type="text" data-drawer-field="dpjp" value="${r.dpjp || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Nama DPJP spesialis..." class="${inputClass} font-bold" />
             </div>
 
-            <!-- Rencana PINRU -->
+            <!-- Rencana PINRU (Autofill dari Master Ruangan) -->
             <div class="sm:col-span-2">
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Rencana PINRU (Tindak Lanjut)</label>
               ${canEdit ? `
                 <select data-drawer-field="pinru" class="${selectClass} font-bold text-slate-900">
-                  <option value="Tidak / Tetap" ${r.pinru === 'Tidak / Tetap' ? 'selected' : ''}>Tidak / Tetap (Perawatan Lanjut)</option>
-                  <option value="Rencana Pulang (PP)" ${r.pinru === 'Rencana Pulang (PP)' ? 'selected' : ''}>Rencana Pulang (PP)</option>
-                  <option value="Rencana ICU" ${r.pinru === 'Rencana ICU' ? 'selected' : ''}>Rencana Pindah ICU</option>
-                  <option value="Pindah Teratai" ${r.pinru === 'Pindah Teratai' ? 'selected' : ''}>Pindah Ruang Teratai</option>
-                  <option value="Pindah Dahlia" ${r.pinru === 'Pindah Dahlia' ? 'selected' : ''}>Pindah Ruang Dahlia</option>
-                  <option value="Rencana Bedah" ${r.pinru === 'Rencana Bedah' ? 'selected' : ''}>Rencana Operasi Bedah</option>
+                  ${renderPinruOptions(r.pinru, ward?.id || '')}
                 </select>
               ` : `<input type="text" value="${r.pinru || 'Tidak / Tetap'}" readonly class="${inputClass}" />`}
             </div>

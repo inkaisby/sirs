@@ -1,8 +1,123 @@
-import { appState, ROLE_META } from '../../../state.js';
+import { appState, ROLE_META, WARDS_DATA } from '../../../state.js';
 import { showToast } from '../../../ui/toast.js';
 import { updateWardHud, renderSidebarWards } from '../../../ui/navigation.js';
 import { getConnectionState, updateBedStatusDb, fetchWardBedsDetailDb } from '../../../supabaseClient.js';
 import { openPatientDrawer, calculateAgeFromBirthDate } from '../patientDetailDrawer.js';
+
+/**
+ * Mengambil daftar seluruh ruangan dari Master Ruangan
+ */
+export function getMasterRuanganList() {
+  if (Array.isArray(WARDS_DATA) && WARDS_DATA.length > 0) {
+    return WARDS_DATA.map(w => ({ id: w.id, name: w.name }));
+  }
+  return [];
+}
+
+/**
+ * Daftar opsi unit asal / rujukan ("Dari") dari Master Ruangan & Unit RS Soewandhie
+ */
+export function getMasterAsalUnitList() {
+  const masterWards = getMasterRuanganList();
+  const unitList = [
+    // Unit Gawat Darurat
+    'IGD P1',
+    'IGD P2',
+    'IGD P3',
+    'IGD Bedah Cito',
+    'IGD Triage',
+    'IGD Anak',
+    'IGD Kebidanan',
+    // Poliklinik Rawat Jalan
+    'Poli Penyakit Dalam',
+    'Poli Bedah',
+    'Poli Jantung',
+    'Poli Paru',
+    'Poli Anak',
+    'Poli Saraf',
+    'Poli Kebidanan (Obgyn)',
+    'Poli Mata',
+    'Poli THT',
+    'Poli Kulit & Kelamin',
+    'Poli Urologi',
+    'Poli Gigi & Mulut',
+    'Poli Ortopedi',
+    'Poli Jiwa',
+    // Unit Penunjang & Khusus
+    'Hemodialisa',
+    'Cathlab',
+    'Kamar Bedah (OK)',
+    'VK Bersalin'
+  ];
+
+  // Tambahkan semua bangsal rawat inap dari Master Ruangan
+  masterWards.forEach(w => {
+    const formatted = `Ruang ${w.name}`;
+    if (!unitList.includes(formatted)) {
+      unitList.push(formatted);
+    }
+  });
+
+  return unitList;
+}
+
+/**
+ * Menghasilkan opsi HTML untuk select "Rencana PINRU" dari Master Ruangan
+ */
+export function renderPinruOptions(currentValue, currentWardId = '') {
+  const standardOptions = [
+    'Tidak / Tetap',
+    'Rencana Pulang (PP)',
+    'Rencana Bedah',
+    'Rencana Cathlab',
+    'Rencana ICU'
+  ];
+
+  const masterWards = getMasterRuanganList();
+  const pinruWards = [];
+
+  masterWards.forEach(w => {
+    const label = `Pindah ${w.name}`;
+    if (label !== 'Pindah ICU' && !standardOptions.includes(label)) {
+      pinruWards.push({
+        value: label,
+        label: `Pindah Ruang ${w.name}`,
+        wardId: w.id
+      });
+    }
+  });
+
+  let html = `
+    <optgroup label="Status Pasien">
+      <option value="Tidak / Tetap" ${currentValue === 'Tidak / Tetap' || !currentValue ? 'selected' : ''}>Tidak / Tetap</option>
+      <option value="Rencana Pulang (PP)" ${currentValue === 'Rencana Pulang (PP)' ? 'selected' : ''}>Rencana Pulang (PP)</option>
+    </optgroup>
+    <optgroup label="Rencana Tindakan Medis">
+      <option value="Rencana Bedah" ${currentValue === 'Rencana Bedah' ? 'selected' : ''}>Rencana Bedah</option>
+      <option value="Rencana Cathlab" ${currentValue === 'Rencana Cathlab' ? 'selected' : ''}>Rencana Cathlab</option>
+      <option value="Rencana ICU" ${currentValue === 'Rencana ICU' ? 'selected' : ''}>Rencana ICU</option>
+    </optgroup>
+    <optgroup label="Pindah Ruangan (Master Ruangan RS)">
+  `;
+
+  pinruWards.forEach(pw => {
+    const isSelected = currentValue === pw.value;
+    html += `<option value="${pw.value}" ${isSelected ? 'selected' : ''}>${pw.label}</option>`;
+  });
+
+  html += `</optgroup>`;
+
+  // Jika nilai saat ini tidak ada di daftar opsi standar/master, tetap sertakan agar tidak hilang
+  const allKnownValues = [
+    ...standardOptions,
+    ...pinruWards.map(p => p.value)
+  ];
+  if (currentValue && !allKnownValues.includes(currentValue)) {
+    html += `<optgroup label="Lainnya"><option value="${currentValue}" selected>${currentValue}</option></optgroup>`;
+  }
+
+  return html;
+}
 
 let activeClassFilter = 'ALL';
 let activeViewMode = 'table'; // 'table' | 'grid'
@@ -526,26 +641,24 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
                 </select>
               </div>
 
-              <!-- 9. Dari (Unit Asal) -->
+              <!-- 9. Dari (Unit Asal Autofill dari Master Ruangan) -->
               <div>
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                   9. Dari (Unit Asal)
                 </label>
-                <input type="text" id="modal-inp-dari" value="IGD P1" placeholder="Contoh: IGD P1 / Poli Jantung" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition outline-none" />
+                <input type="text" id="modal-inp-dari" list="modal-master-ruangan-dari-options" value="IGD P1" placeholder="Pilih / ketik asal unit..." class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition outline-none" autocomplete="off" />
+                <datalist id="modal-master-ruangan-dari-options">
+                  ${getMasterAsalUnitList().map(u => `<option value="${u}"></option>`).join('')}
+                </datalist>
               </div>
 
-              <!-- 10. Rencana PINRU -->
+              <!-- 10. Rencana PINRU (Autofill dari Master Ruangan) -->
               <div>
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                   10. Rencana PINRU
                 </label>
                 <select id="modal-inp-pinru" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-800 transition cursor-pointer outline-none">
-                  <option value="Tidak / Tetap">Tidak / Tetap (Lanjut Rawat)</option>
-                  <option value="Rencana Pulang (PP)">Rencana Pulang (PP)</option>
-                  <option value="Rencana ICU">Rencana Pindah ICU</option>
-                  <option value="Pindah Teratai">Pindah Teratai</option>
-                  <option value="Pindah Dahlia">Pindah Dahlia</option>
-                  <option value="Rencana Bedah">Rencana Bedah</option>
+                  ${renderPinruOptions('Tidak / Tetap', ward.id)}
                 </select>
               </div>
 
@@ -1550,6 +1663,11 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
         <tbody id="ward-patient-table-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
       </table>
     </div>
+
+    <!-- Datalist Autofill Unit Asal dari Master Ruangan -->
+    <datalist id="master-ruangan-dari-options">
+      ${getMasterAsalUnitList().map(u => `<option value="${u}"></option>`).join('')}
+    </datalist>
   `;
 
   wrapper.appendChild(tableCard);
@@ -1674,21 +1792,16 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
         ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pembiayaan || '—'}</span>`}
       </td>
 
-      <!-- 10. Dari -->
-      <td class="py-2.5 px-2 min-w-[130px] whitespace-nowrap">
-        <input type="text" data-field="dari" value="${r.dari || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Asal unit..." class="${inputBaseClass}" />
+      <!-- 10. Dari (Autofill dari Master Ruangan & Unit Asal) -->
+      <td class="py-2.5 px-2 min-w-[140px] whitespace-nowrap">
+        <input type="text" list="master-ruangan-dari-options" data-field="dari" value="${r.dari || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Pilih / ketik asal unit..." class="${inputBaseClass}" autocomplete="off" />
       </td>
 
-      <!-- 11. Rencana PINRU -->
-      <td class="py-2.5 px-2 min-w-[175px] whitespace-nowrap">
+      <!-- 11. Rencana PINRU (Autofill dari Master Ruangan) -->
+      <td class="py-2.5 px-2 min-w-[190px] whitespace-nowrap">
         ${canEdit ? `
           <select data-field="pinru" class="w-full bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent hover:border-slate-300 focus:border-blue-600 rounded-md px-1.5 py-1 text-xs font-bold text-slate-800 transition cursor-pointer whitespace-nowrap">
-            <option value="Tidak / Tetap" ${r.pinru === 'Tidak / Tetap' ? 'selected' : ''}>Tidak / Tetap</option>
-            <option value="Rencana Pulang (PP)" ${r.pinru === 'Rencana Pulang (PP)' ? 'selected' : ''}>Rencana Pulang (PP)</option>
-            <option value="Rencana ICU" ${r.pinru === 'Rencana ICU' ? 'selected' : ''}>Rencana ICU</option>
-            <option value="Pindah Teratai" ${r.pinru === 'Pindah Teratai' ? 'selected' : ''}>Pindah Teratai</option>
-            <option value="Pindah Dahlia" ${r.pinru === 'Pindah Dahlia' ? 'selected' : ''}>Pindah Dahlia</option>
-            <option value="Rencana Bedah" ${r.pinru === 'Rencana Bedah' ? 'selected' : ''}>Rencana Bedah</option>
+            ${renderPinruOptions(r.pinru, ward.id)}
           </select>
         ` : `<span class="px-1.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${r.pinru || '—'}</span>`}
       </td>
