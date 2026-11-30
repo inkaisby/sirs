@@ -1113,6 +1113,289 @@ function renderFilteredBody(ward, container, canEdit, meta) {
 }
 
 /**
+ * Export data tempat tidur bangsal ke format CSV (kompatibel penuh dengan Microsoft Excel)
+ */
+function exportWardBedsToCsv(ward, rows) {
+  if (!rows || rows.length === 0) {
+    showToast('Tidak ada data tempat tidur untuk diekspor.', 'warn');
+    return;
+  }
+
+  const headers = [
+    'No',
+    'No. Kamar',
+    'Kelas Rawat',
+    'Status Bed',
+    'No. RM',
+    'Nama Pasien',
+    'Usia',
+    'Jenis Kelamin',
+    'Diagnosa Medis',
+    'Tgl MRS',
+    'Lama Rawat (Hari)',
+    'Pembiayaan',
+    'Dari (Asal Rujukan)',
+    'Rencana PP',
+    'DPJP'
+  ];
+
+  const csvRows = [headers.join(',')];
+
+  rows.forEach((r, idx) => {
+    const row = [
+      idx + 1,
+      `"${(r.bedCode || '').replace(/"/g, '""')}"`,
+      `"${(r.classLabel || r.bedClass || '').replace(/"/g, '""')}"`,
+      `"${(r.status || 'Tersedia').replace(/"/g, '""')}"`,
+      // Tambahkan petik satu / format tabulasi pada No. RM agar angka 0 di depan tidak hilang di Excel
+      `"\t${(r.norm || '').replace(/"/g, '""')}"`,
+      `"${(r.name || '').replace(/"/g, '""')}"`,
+      `"${(r.age || '').replace(/"/g, '""')}"`,
+      `"${(r.jk || 'Laki-laki').replace(/"/g, '""')}"`,
+      `"${(r.diag || '').replace(/"/g, '""')}"`,
+      `"${(r.tglMrs || '').replace(/"/g, '""')}"`,
+      `"${(r.lama || '').replace(/"/g, '""')}"`,
+      `"${(r.pembiayaan || 'PBI').replace(/"/g, '""')}"`,
+      `"${(r.dari || '').replace(/"/g, '""')}"`,
+      `"${(r.pinru || 'Tidak').replace(/"/g, '""')}"`,
+      `"${(r.dpjp || '').replace(/"/g, '""')}"`
+    ];
+    csvRows.push(row.join(','));
+  });
+
+  // Gunakan BOM (\uFEFF) untuk dukungan encoding UTF-8 Excel
+  const blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0];
+  const timeStr = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  const filename = `Sensus_Bed_${ward.name.replace(/\s+/g, '_')}_${dateStr}_${timeStr}.csv`;
+
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast(`Sensus tempat tidur Ruang ${ward.name} berhasil diekspor ke Excel (${filename}).`, 'success');
+}
+
+/**
+ * Cetak Lembar Sensus Harian Tempat Tidur & Pasien Rawat Inap (PDF / Print Dialog)
+ */
+function printWardBedsTable(ward, rows) {
+  if (!rows || rows.length === 0) {
+    showToast('Tidak ada data tempat tidur untuk dicetak.', 'warn');
+    return;
+  }
+
+  const now = new Date();
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const formattedDate = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  const formattedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+
+  const totalBeds = rows.length;
+  const terisiCount = rows.filter(r => r.status === 'Terisi').length;
+  const tersediaCount = rows.filter(r => r.status === 'Tersedia').length;
+  const indenCount = rows.filter(r => r.status === 'Inden IGD').length;
+  const ppCount = rows.filter(r => r.status === 'Rencana PP').length;
+  const okupansi = totalBeds > 0 ? Math.round((terisiCount / totalBeds) * 100) : 0;
+
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    showToast('Gagal membuka jendela cetak. Pastikan pop-up diizinkan oleh peramban.', 'warn');
+    return;
+  }
+
+  const tableRowsHtml = rows.map((r, idx) => {
+    const isTerisi = r.status === 'Terisi';
+    const statusBg = isTerisi ? '#ffe4e6' : (r.status === 'Tersedia' ? '#ecfdf5' : '#fef3c7');
+    const statusColor = isTerisi ? '#9f1239' : (r.status === 'Tersedia' ? '#065f46' : '#92400e');
+
+    return `
+      <tr style="border-bottom: 1px solid #cbd5e1;">
+        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${idx + 1}</td>
+        <td style="padding: 5px 6px; font-weight: bold; font-size: 10px;">${r.bedCode || '-'}</td>
+        <td style="padding: 5px 6px; font-size: 10px;">${r.classLabel || r.bedClass || '-'}</td>
+        <td style="padding: 5px 6px; text-align: center; font-size: 9px;">
+          <span style="background: ${statusBg}; color: ${statusColor}; padding: 2px 5px; border-radius: 4px; font-weight: bold; display: inline-block;">
+            ${r.status || 'Tersedia'}
+          </span>
+        </td>
+        <td style="padding: 5px 6px; font-family: monospace; font-weight: bold; font-size: 10px; text-align: center;">${r.norm || '-'}</td>
+        <td style="padding: 5px 6px; font-weight: 600; font-size: 10px;">${r.name || '-'}</td>
+        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.age || '-'}</td>
+        <td style="padding: 5px 6px; font-size: 10px;">${r.diag || '-'}</td>
+        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.tglMrs || '-'}</td>
+        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.lama || '-'}</td>
+        <td style="padding: 5px 6px; font-size: 10px;">${r.pembiayaan || '-'}</td>
+        <td style="padding: 5px 6px; font-size: 10px;">${r.dari || '-'}</td>
+        <td style="padding: 5px 6px; text-align: center; font-size: 10px;">${r.pinru || 'Tidak'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>Sensus Bed - Ruang ${ward.name} - ${formattedDate}</title>
+      <style>
+        @page {
+          size: A4 landscape;
+          margin: 12mm 10mm;
+        }
+        body {
+          font-family: Arial, sans-serif;
+          margin: 0;
+          padding: 0;
+          color: #0f172a;
+          background: #fff;
+          font-size: 11px;
+        }
+        .header-kop {
+          text-align: center;
+          border-bottom: 2px solid #000;
+          padding-bottom: 6px;
+          margin-bottom: 12px;
+        }
+        .header-kop h2 {
+          margin: 0;
+          font-size: 15px;
+          font-weight: bold;
+          text-transform: uppercase;
+        }
+        .header-kop h3 {
+          margin: 2px 0;
+          font-size: 13px;
+          font-weight: 600;
+          color: #1e293b;
+        }
+        .header-kop p {
+          margin: 0;
+          font-size: 9px;
+          color: #475569;
+        }
+        .meta-box {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 10px;
+          font-size: 10px;
+          background: #f8fafc;
+          padding: 6px 10px;
+          border: 1px solid #e2e8f0;
+          border-radius: 4px;
+        }
+        .meta-box span {
+          margin-right: 15px;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 20px;
+        }
+        th {
+          background-color: #f1f5f9;
+          color: #1e293b;
+          font-size: 9.5px;
+          font-weight: bold;
+          padding: 6px 5px;
+          border-top: 1px solid #000;
+          border-bottom: 1.5px solid #000;
+          text-align: left;
+          text-transform: uppercase;
+        }
+        .ttd-container {
+          margin-top: 20px;
+          display: flex;
+          justify-content: flex-end;
+          page-break-inside: avoid;
+        }
+        .ttd-box {
+          text-align: center;
+          width: 250px;
+          font-size: 10.5px;
+        }
+        .ttd-space {
+          height: 60px;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header-kop">
+        <h2>PEMERINTAH KOTA SURABAYA • RSUD Dr. M. SOEWANDHIE</h2>
+        <h3>LEMBAR SENSUS &amp; REKAPITULASI TEMPAT TIDUR RAWAT INAP</h3>
+        <p>Jl. Tambak Rejo No.45-47, Simokerto, Surabaya, Jawa Timur 60142 • Telp: (031) 3717141</p>
+      </div>
+
+      <div class="meta-box">
+        <div>
+          <span><strong>Ruangan / Bangsal:</strong> ${ward.name}</span>
+          <span><strong>Waktu Cetak:</strong> ${formattedDate} - ${formattedTime}</span>
+        </div>
+        <div>
+          <span><strong>Total Bed:</strong> ${totalBeds}</span>
+          <span><strong>Terisi:</strong> ${terisiCount}</span>
+          <span><strong>Kosong:</strong> ${tersediaCount}</span>
+          <span><strong>Inden:</strong> ${indenCount}</span>
+          <span><strong>Rencana PP:</strong> ${ppCount}</span>
+          <span><strong>BOR / Okupansi:</strong> ${okupansi}%</span>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 25px; text-align: center;">No</th>
+            <th style="width: 75px;">No. Kamar</th>
+            <th style="width: 80px;">Kelas</th>
+            <th style="width: 65px; text-align: center;">Status</th>
+            <th style="width: 65px; text-align: center;">No. RM</th>
+            <th>Nama Pasien</th>
+            <th style="width: 45px; text-align: center;">Usia</th>
+            <th>Diagnosa Medis</th>
+            <th style="width: 65px; text-align: center;">Tgl MRS</th>
+            <th style="width: 50px; text-align: center;">Lama</th>
+            <th style="width: 70px;">Pembiayaan</th>
+            <th style="width: 65px;">Dari</th>
+            <th style="width: 55px; text-align: center;">Rencana PP</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRowsHtml}
+        </tbody>
+      </table>
+
+      <div class="ttd-container">
+        <div class="ttd-box">
+          <p style="margin: 0;">Surabaya, ${formattedDate}</p>
+          <p style="margin: 4px 0 0 0; font-weight: bold;">Perawat Penanggung Jawab Shift</p>
+          <div class="ttd-space"></div>
+          <p style="margin: 0; font-weight: bold; text-decoration: underline;">( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</p>
+          <p style="margin: 2px 0 0 0; font-size: 9px; color: #475569;">NIP. ........................................</p>
+        </div>
+      </div>
+
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+}
+
+/**
  * Render Tabel Pasien dengan Edit Inline di Semua Kolom, Dropdown Status,
  * dan Icon Hapus Pasien (Floating Nama Pasien tetap aktif)
  */
@@ -1123,18 +1406,31 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
   tableCard.className = 'bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden';
 
   tableCard.innerHTML = `
-    <!-- Header Petunjuk Floating & Edit Inline -->
-    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-extrabold text-[10px]">
-          <svg class="w-3 h-3 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-          Edit Inline Aktif
-        </span>
-        <span class="font-bold text-slate-700">
-          Klik sel mana saja untuk mengubah data secara langsung. Kolom <strong>Nama Pasien</strong> tetap menetap (*floating*) saat digeser ke kanan.
+    <!-- Header Aksi Ekspor & Info Bed -->
+    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Tombol Cetak / PRINT -->
+        <button type="button" id="btn-export-print" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold transition shadow-2xs text-[11px] cursor-pointer" title="Cetak Lembar Sensus Harian Tempat Tidur (PDF / Printer)">
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Cetak (Print)</span>
+        </button>
+
+        <!-- Tombol Export EXCEL (.csv) -->
+        <button type="button" id="btn-export-excel" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 text-emerald-800 font-bold transition shadow-2xs text-[11px] cursor-pointer" title="Unduh Data Tempat Tidur ke Format Excel (.csv kompatibel)">
+          <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Export Excel</span>
+        </button>
+
+        <!-- Badge Mini Edit Inline -->
+        <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200/70 text-blue-700 font-semibold text-[10px]" title="Klik sel tabel mana saja untuk mengedit langsung">
+          <svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+          <span>Edit Inline Aktif</span>
         </span>
       </div>
-      <span class="font-semibold text-slate-500">Menampilkan ${rows.length} Tempat Tidur</span>
+
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-semibold text-slate-500">Menampilkan <strong class="text-slate-800 font-bold">${rows.length}</strong> Tempat Tidur</span>
+      </div>
     </div>
 
     <!-- Container Table Scrollable Horizontal & Vertical -->
@@ -1257,6 +1553,14 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
   `;
 
   wrapper.appendChild(tableCard);
+
+  // Pasang event listener tombol Ekspor (PRINT & EXCEL)
+  tableCard.querySelector('#btn-export-print')?.addEventListener('click', () => {
+    printWardBedsTable(ward, rows);
+  });
+  tableCard.querySelector('#btn-export-excel')?.addEventListener('click', () => {
+    exportWardBedsToCsv(ward, rows);
+  });
 
   // Pasang event listener pengurutan kolom header tabel
   tableCard.querySelectorAll('thead th[data-sort]').forEach(th => {
