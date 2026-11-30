@@ -2,7 +2,7 @@ import { appState, ROLE_META, WARDS_DATA } from '../../../state.js';
 import { showToast } from '../../../ui/toast.js';
 import { updateWardHud, renderSidebarWards } from '../../../ui/navigation.js';
 import { getConnectionState, updateBedStatusDb, fetchWardBedsDetailDb } from '../../../supabaseClient.js';
-import { openPatientDrawer, calculateAgeFromBirthDate } from '../patientDetailDrawer.js';
+import { openPatientDrawer, calculateAgeFromBirthDate, calculateLengthOfStay } from '../patientDetailDrawer.js';
 
 /**
  * Mengambil daftar seluruh ruangan dari Master Ruangan
@@ -1764,9 +1764,9 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
         <input type="text" data-field="tglMrs" value="${r.tglMrs || ''}" ${!canEdit ? 'readonly' : ''} placeholder="DD/MM/YYYY" class="${inputBaseClass} text-center font-mono text-[11px]" />
       </td>
 
-      <!-- 8. Lama MRS -->
+      <!-- 8. Lama MRS (Auto Hitung dari Tgl MRS) -->
       <td class="py-2.5 px-1.5 text-center min-w-[95px] whitespace-nowrap">
-        <input type="text" data-field="lama" value="${r.lama || ''}" ${!canEdit ? 'readonly' : ''} placeholder="X Hari" class="${inputBaseClass} text-center text-[11px]" />
+        <input type="text" data-field="lama" value="${r.lama || ''}" readonly disabled placeholder="Auto" class="${inputBaseClass} text-center text-[11px] bg-slate-100 text-slate-600 cursor-not-allowed select-none font-bold" />
       </td>
 
       <!-- 9. Pembiyaan -->
@@ -1871,6 +1871,16 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
             renderFilteredBody(ward, container, canEdit, meta);
             updateWardHud(ward.id);
             renderSidebarWards();
+          }
+
+          // Jika petugas mengubah Tanggal Masuk (MRS), otomatis hitung ulang Lama Perawatan
+          if (field === 'tglMrs') {
+            const newLama = calculateLengthOfStay(val, r.status, r.lama);
+            if (newLama) {
+              r.lama = newLama;
+              const lamaEl = tr.querySelector('input[data-field="lama"]');
+              if (lamaEl) lamaEl.value = newLama;
+            }
           }
 
           showToast(`Data ${r.bedCode} diperbarui (${field}).`, 'info');

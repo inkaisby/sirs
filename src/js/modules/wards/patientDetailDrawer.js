@@ -114,6 +114,61 @@ export function calculateAgeFromBirthDate(input) {
   };
 }
 
+/**
+ * Menghitung lama perawatan (hari) dari tanggal MRS sampai hari ini,
+ * atau berhenti bertambah jika pasien sudah dinyatakan pulang / KRS.
+ */
+export function calculateLengthOfStay(tglMrsInput, status = '', currentLama = '') {
+  if (!tglMrsInput) return currentLama || '';
+
+  const sStatus = String(status || '').toLowerCase().trim();
+  const isPulang = sStatus.includes('pulang') || sStatus === 'krs' || sStatus === 'discharged';
+
+  // Jika pasien sudah pulang dan sudah memiliki lama hari, hentikan hitungan & pertahankan nilainya
+  if (isPulang && currentLama) {
+    return currentLama.includes('Hari') ? currentLama : `${currentLama} Hari`;
+  }
+
+  // Parse Tanggal MRS dari format DD/MM/YYYY, YYYY-MM-DD, atau DD-MM-YYYY
+  const s = String(tglMrsInput).trim();
+  let y = 0, m = 0, d = 0;
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    y = Number(s.slice(0, 4));
+    m = Number(s.slice(5, 7));
+    d = Number(s.slice(8, 10));
+  } else if (/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.test(s)) {
+    const match = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    d = Number(match[1]);
+    m = Number(match[2]);
+    y = Number(match[3]);
+  } else if (/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2})$/.test(s)) {
+    const match = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2})$/);
+    d = Number(match[1]);
+    m = Number(match[2]);
+    const yr = Number(match[3]);
+    y = yr > 35 ? 1900 + yr : 2000 + yr;
+  }
+
+  if (!y || !m || !d) return currentLama || '';
+
+  const mrsDate = new Date(y, m - 1, d);
+  mrsDate.setHours(0, 0, 0, 0);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const diffTime = today.getTime() - mrsDate.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    return '1 Hari';
+  }
+
+  const daysStay = diffDays + 1; // Pasien yang MRS hari ini terhitung hari ke-1
+  return `${daysStay} Hari`;
+}
+
 function buildWhatsAppResumeText(record, ward) {
   const norm = record.norm || '—';
   const name = record.name || '— (Bed Kosong)';
@@ -195,6 +250,12 @@ export function openPatientDrawer(ward, bedRecord, canEdit = true, onUpdate = nu
   if (!activeDrawerRecord.noSep) activeDrawerRecord.noSep = '0189R001' + Math.floor(100000 + Math.random() * 899999);
   if (!activeDrawerRecord.statusSep) activeDrawerRecord.statusSep = 'Terverifikasi';
   if (!activeDrawerRecord.billingNotes) activeDrawerRecord.billingNotes = 'Tidak ada selisih tarif kelas';
+
+  // Sinkronisasi otomatis Lama Perawatan (Hari) dari Tanggal Masuk (MRS)
+  if (activeDrawerRecord.tglMrs) {
+    const calcLama = calculateLengthOfStay(activeDrawerRecord.tglMrs, activeDrawerRecord.status, activeDrawerRecord.lama);
+    if (calcLama) activeDrawerRecord.lama = calcLama;
+  }
 
   let container = document.getElementById(DRAWER_ID);
   if (!container) {
@@ -564,10 +625,13 @@ function renderTabContentHtml(r, ward, canEdit) {
               <input type="text" data-drawer-field="tglMrs" value="${r.tglMrs || ''}" ${!canEdit ? 'readonly' : ''} placeholder="DD/MM/YYYY" class="${inputClass} font-mono text-[11px]" />
             </div>
 
-            <!-- Lama MRS -->
+            <!-- Lama MRS (Auto Hitung dari Tgl MRS, Berhenti jika Sudah Pulang) -->
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lama Perawatan (Hari)</label>
-              <input type="text" data-drawer-field="lama" value="${r.lama || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Contoh: 3 Hari" class="${inputClass}" />
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Lama Perawatan (Hari)</label>
+                <span class="text-[9px] text-emerald-600 font-bold">Auto</span>
+              </div>
+              <input type="text" data-drawer-field="lama" value="${r.lama || ''}" readonly disabled placeholder="Otomatis dari Tgl MRS" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed outline-none select-none" />
             </div>
 
             <!-- Jam Masuk -->
@@ -1064,6 +1128,40 @@ function bindDrawerEvents(container) {
           }
         }
       }, 10);
+    });
+
+    // Auto-hitung Lama Perawatan (Hari) dari Tanggal Masuk (MRS)
+    const tglMrsInput = contentPanel?.querySelector('input[data-drawer-field="tglMrs"]');
+    const lamaInput = contentPanel?.querySelector('input[data-drawer-field="lama"]');
+    const statusField = contentPanel?.querySelector('select[data-drawer-field="status"], input[data-drawer-field="status"]');
+
+    const handleTglMrsInput = (rawVal) => {
+      const currentStatus = statusField?.value || r.status || '';
+      const calculatedLama = calculateLengthOfStay(rawVal, currentStatus, r.lama);
+      if (calculatedLama) {
+        if (lamaInput) lamaInput.value = calculatedLama;
+        r.lama = calculatedLama;
+        triggerDebouncedAutosave(300);
+      }
+    };
+
+    tglMrsInput?.addEventListener('input', (e) => {
+      handleTglMrsInput(e.target.value);
+    });
+
+    tglMrsInput?.addEventListener('paste', () => {
+      setTimeout(() => {
+        if (tglMrsInput) {
+          handleTglMrsInput(tglMrsInput.value);
+          if (r.lama) {
+            showToast(`Lama perawatan terhitung: ${r.lama}`, 'info');
+          }
+        }
+      }, 10);
+    });
+
+    statusField?.addEventListener('change', () => {
+      handleTglMrsInput(tglMrsInput?.value || r.tglMrs || '');
     });
 
     contentPanel?.querySelectorAll('input[data-drawer-field], select[data-drawer-field], textarea[data-drawer-field]').forEach(input => {
