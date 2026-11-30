@@ -17,7 +17,6 @@ dump*.sql
 
 # Dependencies & Build
 node_modules/
-dist/
 .vercel
 
 # File Scratch & Ekstrak Sementara

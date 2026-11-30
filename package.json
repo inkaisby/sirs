@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "Sistem Informasi Integrasi Rumah Sakit - RSUD Dr. M. Soewandhie Surabaya",
   "scripts": {
+    "build": "esbuild src/js/app.js --bundle --minify --format=esm --external:https://* --outfile=dist/app.min.js",
     "dev": "python -m http.server 3300",
     "start": "python -m http.server 3300",
     "serve": "npx serve . -l 3300"
@@ -15,5 +16,8 @@
     "soewandhie"
   ],
   "author": "RSUD Dr. M. Soewandhie",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

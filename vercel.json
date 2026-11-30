@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/src/:match*",
+      "destination": "/404.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
