@@ -5,6 +5,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { SIIRS_CONFIG } from './config.js';
+import { INITIAL_WARDS_DATA } from '../data/wardsSeed.js';
 
 let supabaseClient = null;
 let connectionState = {
@@ -429,11 +430,29 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
       admin: { password: 'password', altPassword: '123456', role: 'admin_yanmed', name: 'Admin Pelayanan Medik' },
       '199204152020121004': { password: 'password', altPassword: '123456', role: 'admin_yanmed', name: 'dr. Moch. Faishal Riza, Sp.JP' },
       '199508102022032008': { password: 'password', altPassword: '123456', role: 'igd_admission', name: 'Ns. Ratna Sari, S.Kep' },
-      nurse_dahlia: { password: 'password', altPassword: '123456', role: 'nurse_dahlia', name: 'Perawat Dahlia' }
+      dahlia: { password: 'password', altPassword: '123456', role: 'nurse_dahlia', name: 'Ruang Rawat Inap DAHLIA', ward: 'DAHLIA' },
+      nurse_dahlia: { password: 'password', altPassword: '123456', role: 'nurse_dahlia', name: 'Ruang Rawat Inap DAHLIA', ward: 'DAHLIA' },
+      teratai: { password: 'password', altPassword: '123456', role: 'nurse_teratai', name: 'Ruang Rawat Inap TERATAI', ward: 'TERATAI' },
+      nurse_teratai: { password: 'password', altPassword: '123456', role: 'nurse_teratai', name: 'Ruang Rawat Inap TERATAI', ward: 'TERATAI' },
+      icu: { password: 'password', altPassword: '123456', role: 'nurse_icu', name: 'Instalasi Perawatan Intensif (ICU)', ward: 'ICU' },
+      nurse_icu: { password: 'password', altPassword: '123456', role: 'nurse_icu', name: 'Instalasi Perawatan Intensif (ICU)', ward: 'ICU' }
     };
 
     const uname = (nip || '').toLowerCase();
-    const fallbackUser = offlineUsers[uname];
+    let fallbackUser = offlineUsers[uname];
+
+    if (!fallbackUser && Array.isArray(INITIAL_WARDS_DATA)) {
+      const matched = INITIAL_WARDS_DATA.find(w => w.id.toLowerCase() === uname || w.name.toLowerCase() === uname);
+      if (matched) {
+        fallbackUser = {
+          password: 'password',
+          altPassword: '123456',
+          role: `nurse_${matched.id.toLowerCase()}`,
+          name: `Ruang Rawat Inap ${matched.name}`,
+          ward: matched.id
+        };
+      }
+    }
 
     if (fallbackUser && (password === fallbackUser.password || password === fallbackUser.altPassword)) {
       isVerified = true;
@@ -442,6 +461,7 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
         username: uname,
         role: fallbackUser.role,
         full_name: fallbackUser.name,
+        ruangan_id: fallbackUser.ward || null,
         is_offline_fallback: true
       };
     }
@@ -460,10 +480,15 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
       effectiveRole = 'cathlab';
     } else if (roleSelected && roleSelected !== 'new_account') {
       effectiveRole = roleSelected;
+    } else if (uname === 'dahlia' || uname === 'nurse_dahlia' || dbRole === 'nurse_dahlia') {
+      effectiveRole = 'nurse_dahlia';
+    } else if (dbRole.startsWith('nurse_')) {
+      effectiveRole = dbRole;
     } else if (dbRole === 'admin' || dbRole === 'administrator' || dbRole === 'superadmin') {
       effectiveRole = 'admin_yanmed';
     } else if (dbRole === 'perawat' || dbRole === 'nurse') {
-      effectiveRole = 'nurse_dahlia';
+      const wardId = (userDetails?.ruangan_id || uname || '').toLowerCase();
+      effectiveRole = wardId ? `nurse_${wardId}` : 'nurse_dahlia';
     } else if (dbRole && dbRole !== 'user') {
       effectiveRole = dbRole;
     }
@@ -818,6 +843,18 @@ export async function signInWithGoogle(intendedRole = 'admin_yanmed') {
  * Tangani kembalinya pengguna dari alur redirect Google OAuth
  */
 export async function handleGoogleOAuthCallback() {
+  const hash = window.location.hash || '';
+  const search = window.location.search || '';
+  const isOAuthRedirect = hash.includes('access_token=') || 
+                          hash.includes('refresh_token=') || 
+                          hash.includes('error=') ||
+                          search.includes('code=') ||
+                          search.includes('error=');
+
+  if (!isOAuthRedirect) {
+    return null;
+  }
+
   let client = getSupabase();
   if (!client) {
     client = await initSupabase();
@@ -848,6 +885,11 @@ export async function handleGoogleOAuthCallback() {
       provider: 'google',
       user_id: user.id
     });
+
+    if (window.history && window.history.replaceState) {
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
 
     return {
       user: `${name} (Google)`,

@@ -21,7 +21,7 @@ import {
   handleGoogleOAuthCallback
 } from './supabaseClient.js';
 
-import { appState, ROLE_META, WARDS_DATA, IGD_QUEUE } from './state.js';
+import { appState, ROLE_META, getRoleMeta, WARDS_DATA, IGD_QUEUE } from './state.js';
 import { showToast } from './ui/toast.js';
 import {
   switchTab,
@@ -208,7 +208,8 @@ async function initApp() {
   updateSidebarRoleFocus(appState.currentRole);
   renderWardTable();
   renderIgdQueue();
-  const initialWard = existingSession?.activeWard || 'DAHLIA';
+  const meta = getRoleMeta(appState.currentRole);
+  const initialWard = existingSession?.activeWard || (meta.allowedWard !== 'ALL' && meta.allowedWard !== 'NONE' ? meta.allowedWard : 'DAHLIA');
   renderBedBoard(initialWard);
   loadSavedAvatar(appState.currentNip);
   updateDbBadges();
@@ -221,30 +222,38 @@ async function initApp() {
     console.warn('Inisialisasi Supabase gagal, menggunakan mode mandiri:', err);
   }
 
-  // 6. Cek sesi Google OAuth yang kembali dari alur autentikasi Supabase
-  try {
-    const googleUser = await handleGoogleOAuthCallback();
-    if (googleUser && googleUser.role) {
-      const savedWard = localStorage.getItem('siirs_ward_selected_' + googleUser.nip);
-      let effectiveRole = googleUser.role;
-      if (effectiveRole === 'new_account' || (!savedWard && effectiveRole !== 'admin_yanmed' && effectiveRole !== 'cathlab' && effectiveRole !== 'igd_admission')) {
-        effectiveRole = 'new_account';
-      }
+  // 6. Cek sesi Google OAuth HANYA jika halaman dimuat dari callback redirect OAuth
+  const hash = window.location.hash || '';
+  const search = window.location.search || '';
+  const isReturningFromOAuth = hash.includes('access_token=') || 
+                               hash.includes('refresh_token=') || 
+                               search.includes('code=');
 
-      const sessionData = createSecureSession({
-        user: googleUser.user,
-        fullName: googleUser.user,
-        nip: googleUser.nip,
-        role: effectiveRole,
-        allowedWard: ROLE_META[effectiveRole]?.allowedWard || 'NONE',
-        authProvider: 'GOOGLE_SUPABASE'
-      });
-      enterDashboardWithRole(effectiveRole, googleUser.nip, sessionData, true);
-      showToast(`Berhasil masuk dengan Google: ${googleUser.user}`, 'success');
-      return;
+  if (isReturningFromOAuth) {
+    try {
+      const googleUser = await handleGoogleOAuthCallback();
+      if (googleUser && googleUser.role) {
+        const savedWard = localStorage.getItem('siirs_ward_selected_' + googleUser.nip);
+        let effectiveRole = googleUser.role;
+        if (effectiveRole === 'new_account' || (!savedWard && effectiveRole !== 'admin_yanmed' && effectiveRole !== 'cathlab' && effectiveRole !== 'igd_admission')) {
+          effectiveRole = 'new_account';
+        }
+
+        const sessionData = createSecureSession({
+          user: googleUser.user,
+          fullName: googleUser.user,
+          nip: googleUser.nip,
+          role: effectiveRole,
+          allowedWard: getRoleMeta(effectiveRole)?.allowedWard || 'NONE',
+          authProvider: 'GOOGLE_SUPABASE'
+        });
+        enterDashboardWithRole(effectiveRole, googleUser.nip, sessionData, true);
+        showToast(`Berhasil masuk dengan Google: ${googleUser.user}`, 'success');
+        return;
+      }
+    } catch (gErr) {
+      console.warn('Google auth check error:', gErr);
     }
-  } catch (gErr) {
-    console.warn('Google auth check error:', gErr);
   }
 
   // 7. Deteksi parameter URL untuk kemudahan pengisian NIP login (tanpa bypass kata sandi)

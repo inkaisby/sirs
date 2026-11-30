@@ -6,6 +6,7 @@ import { renderIgdQueue } from './igd.js';
 import { loadSavedAvatar, openAccountSettingsModal } from './account.js';
 import {
   initSupabase,
+  getSupabase,
   getConnectionState,
   getActiveSession,
   authenticatePetugas,
@@ -131,7 +132,17 @@ export async function handlePortalLogin(e) {
     }
 
     const resolvedUserName = authResult.userDetails?.full_name || authResult.userDetails?.name || roleMeta.user || authResult.nip;
-    const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : (roleMeta.allowedWard && roleMeta.allowedWard !== 'ALL' && roleMeta.allowedWard !== 'NONE' ? 'wards' : 'dashboard'));
+    const isSpecificWard = roleMeta.allowedWard && roleMeta.allowedWard !== 'ALL' && roleMeta.allowedWard !== 'NONE';
+    const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : (isSpecificWard ? 'wards' : 'dashboard'));
+    const initialWard = isSpecificWard ? roleMeta.allowedWard : 'DAHLIA';
+
+    // Bersihkan sesi OAuth lama dari local state agar kredensial petugas tidak tertimpa
+    try {
+      const sb = getSupabase();
+      if (sb && sb.auth) {
+        sb.auth.signOut().catch(() => {});
+      }
+    } catch (_) {}
 
     const sessionData = createSecureSession({
       user: resolvedUserName,
@@ -139,6 +150,7 @@ export async function handlePortalLogin(e) {
       nip: authResult.nip,
       role: effectiveRole,
       allowedWard: roleMeta.allowedWard,
+      activeWard: initialWard,
       activeTab: initialTab
     });
 
@@ -198,7 +210,17 @@ export async function submitModalLogin() {
   const effectiveRole = authResult.role || (nip.toLowerCase() === 'cathlab' ? 'cathlab' : role);
   const roleMeta = getRoleMeta(effectiveRole);
   const resolvedUserName = authResult.userDetails?.full_name || authResult.userDetails?.name || roleMeta.user || authResult.nip;
-  const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : 'dashboard');
+  const isSpecificWard = roleMeta.allowedWard && roleMeta.allowedWard !== 'ALL' && roleMeta.allowedWard !== 'NONE';
+  const initialTab = effectiveRole === 'cathlab' ? 'cathlab' : (effectiveRole === 'igd_admission' ? 'igd' : (isSpecificWard ? 'wards' : 'dashboard'));
+  const initialWard = isSpecificWard ? roleMeta.allowedWard : 'DAHLIA';
+
+  // Bersihkan sesi OAuth lama dari local state agar kredensial petugas tidak tertimpa
+  try {
+    const sb = getSupabase();
+    if (sb && sb.auth) {
+      sb.auth.signOut().catch(() => {});
+    }
+  } catch (_) {}
 
   const sessionData = createSecureSession({
     user: resolvedUserName,
@@ -206,6 +228,7 @@ export async function submitModalLogin() {
     nip: authResult.nip,
     role: effectiveRole,
     allowedWard: roleMeta.allowedWard || 'NONE',
+    activeWard: initialWard,
     activeTab: initialTab
   });
 
@@ -239,6 +262,12 @@ export async function logoutToPortal(customMsg) {
     reason: customMsg || 'User logged out voluntarily'
   });
   await signOutFromLogto();
+  try {
+    const sb = getSupabase();
+    if (sb && sb.auth) {
+      await sb.auth.signOut().catch(() => {});
+    }
+  } catch (_) {}
   destroySession();
   document.documentElement.classList.remove('siirs-authenticated');
   document.getElementById('main-app-shell')?.classList.add('hidden');

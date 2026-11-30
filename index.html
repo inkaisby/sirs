@@ -28,6 +28,30 @@
             sessionStorage.setItem(key, JSON.stringify(sess));
             localStorage.setItem(key, JSON.stringify(sess));
             document.documentElement.classList.add('siirs-authenticated');
+            document.addEventListener('DOMContentLoaded', function() {
+              try {
+                var dispName = sess.fullName || sess.user;
+                if (dispName) {
+                  var uInfo = document.getElementById('header-user-info');
+                  if (uInfo) uInfo.textContent = dispName + (sess.nip ? ' (' + sess.nip + ')' : '');
+                  var sName = document.getElementById('sidebar-user-name');
+                  if (sName) sName.textContent = dispName.split('(')[0].trim();
+                  var sBadge = document.getElementById('sidebar-user-role-badge');
+                  if (sBadge && sess.allowedWard && sess.allowedWard !== 'ALL' && sess.allowedWard !== 'NONE') {
+                    sBadge.textContent = 'Ruang ' + sess.allowedWard;
+                  }
+                }
+                var targetTab = sess.activeTab || (sess.allowedWard && sess.allowedWard !== 'ALL' && sess.allowedWard !== 'NONE' ? 'wards' : null);
+                if (targetTab && targetTab !== 'dashboard') {
+                  var dashEl = document.getElementById('tab-dashboard');
+                  var tgtEl = document.getElementById('tab-' + targetTab);
+                  if (dashEl && tgtEl) {
+                    dashEl.classList.add('hidden');
+                    tgtEl.classList.remove('hidden');
+                  }
+                }
+              } catch (_) {}
+            });
           }
         }
       } catch (e) {}

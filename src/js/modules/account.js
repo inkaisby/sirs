@@ -1,4 +1,4 @@
-import { appState, ROLE_META, WARDS_DATA } from '../state.js';
+import { appState, ROLE_META, getRoleMeta, WARDS_DATA } from '../state.js';
 import { showToast } from '../ui/toast.js';
 import { switchTab, renderSidebarWards } from '../ui/navigation.js';
 import { renderBedBoard } from './wards.js';
@@ -19,7 +19,7 @@ export function openAccountSettingsModal(isNewUser = false) {
       opt.textContent = `Ruang ${w.name} (${w.available} Kosong / ${w.total} Bed)`;
       select.appendChild(opt);
     });
-    const meta = ROLE_META[appState.currentRole] || ROLE_META.admin_yanmed;
+    const meta = getRoleMeta(appState.currentRole);
     select.value = (meta.allowedWard && meta.allowedWard !== 'ALL' && meta.allowedWard !== 'NONE') ? meta.allowedWard : (document.getElementById('ward-selector')?.value || 'DAHLIA');
   }
 
@@ -105,9 +105,10 @@ export async function applyWardDutySwitch() {
   }
 
   // Update hak akses ruangan pada role jika bukan ALL
-  if (ROLE_META[appState.currentRole].allowedWard !== 'ALL') {
-    ROLE_META[appState.currentRole].allowedWard = newWard;
-    ROLE_META[appState.currentRole].user = `Ruang Rawat Inap ${wardName}`;
+  const currentMeta = getRoleMeta(appState.currentRole);
+  if (currentMeta.allowedWard !== 'ALL') {
+    currentMeta.allowedWard = newWard;
+    currentMeta.user = `Ruang Rawat Inap ${wardName}`;
   }
 
   // Update session storage
@@ -115,7 +116,7 @@ export async function applyWardDutySwitch() {
   if (session) {
     session.role = appState.currentRole;
     session.allowedWard = newWard;
-    session.user = ROLE_META[appState.currentRole].user;
+    session.user = currentMeta.user;
     createSecureSession(session);
   }
 
@@ -127,10 +128,10 @@ export async function applyWardDutySwitch() {
   if (userRoleBadge) userRoleBadge.textContent = `Ruang ${wardName}`;
 
   const userInfo = document.getElementById('header-user-info');
-  if (userInfo) userInfo.textContent = `${ROLE_META[appState.currentRole].user} (${appState.currentNip})`;
+  if (userInfo) userInfo.textContent = `${currentMeta.user} (${appState.currentNip})`;
 
   const badgeHeader = document.getElementById('role-badge-header');
-  if (badgeHeader) badgeHeader.textContent = ROLE_META[appState.currentRole].label;
+  if (badgeHeader) badgeHeader.textContent = currentMeta.label;
 
   const activeSwitcher = document.getElementById('active-role-switcher');
   if (activeSwitcher) activeSwitcher.value = appState.currentRole;
@@ -187,8 +188,9 @@ export async function applyPasswordChange() {
 
 export function openProfilePhotoModal() {
   const modal = document.getElementById('profile-photo-modal');
+  const currentMeta = getRoleMeta(appState.currentRole);
   const userLabel = document.getElementById('photo-modal-user-label');
-  if (userLabel) userLabel.textContent = `${ROLE_META[appState.currentRole].user} (${appState.currentNip})`;
+  if (userLabel) userLabel.textContent = `${currentMeta.user} (${appState.currentNip})`;
 
   const saved = localStorage.getItem(`siirs_avatar_${appState.currentNip}`);
   const previewImg = document.getElementById('photo-modal-preview');
@@ -205,7 +207,7 @@ export function openProfilePhotoModal() {
     if (previewImg) previewImg.classList.add('hidden');
     if (previewPlaceholder) {
       previewPlaceholder.classList.remove('hidden');
-      const words = ROLE_META[appState.currentRole].label.split(' ');
+      const words = currentMeta.label.split(' ');
       previewPlaceholder.textContent = words.map(w => w[0]).join('').substring(0, 2).toUpperCase();
     }
     currentCompressedPhotoDataUrl = null;
@@ -391,7 +393,7 @@ export function loadSavedAvatar(nip) {
     if (sidebarImg) sidebarImg.classList.add('hidden');
     if (sidebarFallback) {
       sidebarFallback.classList.remove('hidden');
-      const meta = ROLE_META[appState.currentRole] || ROLE_META.admin_yanmed;
+      const meta = getRoleMeta(appState.currentRole);
       const words = meta.label.split(' ');
       sidebarFallback.textContent = words.map(w => w[0]).join('').substring(0, 2).toUpperCase();
     }

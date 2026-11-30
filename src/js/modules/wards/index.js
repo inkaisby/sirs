@@ -1,4 +1,4 @@
-import { appState, ROLE_META, WARDS_DATA } from '../../state.js';
+import { appState, ROLE_META, getRoleMeta, WARDS_DATA } from '../../state.js';
 import { showToast } from '../../ui/toast.js';
 import { switchTab, updateWardHud } from '../../ui/navigation.js';
 
@@ -36,7 +36,8 @@ export function initWardSelector() {
   sel.innerHTML = '';
   
   const role = appState.currentRole;
-  const userAllowedWard = ROLE_META[role]?.allowedWard || 'ALL';
+  const roleMeta = getRoleMeta(role);
+  const userAllowedWard = roleMeta.allowedWard || 'ALL';
 
   const wardsToOptions = (userAllowedWard !== 'ALL' && userAllowedWard !== 'NONE')
     ? WARDS_DATA.filter(w => w.id === userAllowedWard)
@@ -65,7 +66,7 @@ export function initWardSelector() {
 export function renderBedBoard(wardId) {
   const ward = WARDS_DATA.find(w => w.id === wardId) || WARDS_DATA[1];
   const grid = document.getElementById('bed-board-grid');
-  const meta = ROLE_META[appState.currentRole] || ROLE_META.admin_yanmed;
+  const meta = getRoleMeta(appState.currentRole);
   const canEdit = meta.allowedWard === 'ALL' || meta.allowedWard === ward.id;
 
   const category = WARD_CATEGORIES[ward.id] || 'standard';

@@ -1,4 +1,4 @@
-import { appState, ROLE_META, WARDS_DATA } from '../state.js';
+import { appState, ROLE_META, getRoleMeta, WARDS_DATA } from '../state.js';
 import { showToast } from './toast.js';
 import { WARD_CATEGORIES } from '../modules/wards.js';
 import { updateSessionData } from '../supabaseClient.js';
@@ -52,7 +52,7 @@ export function renderSidebarWards(onSelectWard) {
   const q = (filterInput?.value || '').toLowerCase().trim();
   const currentWard = document.getElementById('ward-selector')?.value || 'DAHLIA';
   const role = appState.currentRole;
-  const userAllowedWard = ROLE_META[role]?.allowedWard || 'ALL';
+  const userAllowedWard = getRoleMeta(role)?.allowedWard || 'ALL';
 
   let wardsToShow = WARDS_DATA;
 
@@ -122,7 +122,7 @@ export function renderSidebarWards(onSelectWard) {
 }
 
 export function updateSidebarRoleFocus(role) {
-  const meta = ROLE_META[role] || ROLE_META.admin_yanmed;
+  const meta = getRoleMeta(role);
   const allowedWard = meta.allowedWard || 'ALL';
 
   // Sesuaikan visibilitas tombol navigasi di sidebar utama
@@ -169,7 +169,7 @@ export function updateWardHud(wardId) {
   const titleEl = document.getElementById('ward-hud-title');
   const descEl = document.getElementById('ward-hud-desc');
   const badgeEl = document.getElementById('ward-hud-access-badge');
-  const meta = ROLE_META[appState.currentRole] || ROLE_META.admin_yanmed;
+  const meta = getRoleMeta(appState.currentRole);
   const canEdit = meta.allowedWard === 'ALL' || meta.allowedWard === ward.id;
 
   updateSessionData({ activeWard: ward.id });
