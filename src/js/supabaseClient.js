@@ -1,7 +1,6 @@
 /**
  * Client Supabase & Modul Keamanan untuk SIIRS (Sistem Informasi Integrasi Rumah Sakit)
  * RSUD Dr. M. Soewandhie Surabaya
- * Terhubung dengan basis data terpadu (Shared DB dengan D:\website\idik-app)
  */
 
 import { SIIRS_CONFIG } from './config.js';
@@ -245,9 +244,8 @@ export async function initSupabase() {
       connectionState.hasTables = true;
       connectionState.error = null;
     } else {
-      // 2. Periksa apakah terhubung ke basis data bersama IDIK (misal tabel app_users / pasien)
-      const { error: idikErr } = await supabaseClient.from('app_users').select('id').limit(1);
-      const isPostgresReachable = !idikErr || (bedErr && (bedErr.code === '42P01' || bedErr.message?.includes('does not exist')));
+      const { error: probeErr } = await supabaseClient.from('siirs_public_beds_view').select('id').limit(1);
+      const isPostgresReachable = !probeErr || (bedErr && (bedErr.code === '42P01' || bedErr.message?.includes('does not exist')));
 
       if (isPostgresReachable) {
         // Basis data Supabase berhasil terhubung, namun tabel siirs_beds belum dimigrasi
@@ -499,7 +497,7 @@ export async function updateBedStatusDb(bedId, newStatus, actorUsername, actorRo
 }
 
 // ==============================================================================
-// 5. OPERASI DATA TINDAKAN MEDIS (CATHLAB / SHARED WITH IDIK-APP)
+// 5. OPERASI DATA TINDAKAN MEDIS (LAYANAN CATHLAB)
 // ==============================================================================
 
 /**

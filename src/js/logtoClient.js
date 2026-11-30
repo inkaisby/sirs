@@ -1,9 +1,6 @@
 /**
  * Modul Integrasi Logto (Identity & Access Management / OIDC SSO)
  * SIIRS RSUD Dr. M. Soewandhie Surabaya
- *
- * Menggunakan @logto/browser via ESM untuk Single Sign-On (SSO)
- * terpusat lintas aplikasi rumah sakit (SIIRS, IDIK-App, SIMRS).
  */
 
 import { LOGTO_CONFIG } from './config.js';

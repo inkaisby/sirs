@@ -43,7 +43,7 @@ export async function checkDbConnection(silent = false) {
     const conn = getConnectionState();
     if (!silent) {
       if (conn.isConnected && conn.mode !== 'migration_needed') {
-        showToast(conn.mode === 'cloud' ? 'Terhubung ke Supabase Cloud (Shared IDIK).' : 'Terhubung ke Docker Lokal (54321).', 'success');
+        showToast('Basis data operasional terhubung.', 'success');
       } else if (conn.mode === 'migration_needed') {
         showToast('Supabase terhubung. Tabel siirs_beds siap dimigrasi via SQL.', 'warn');
       } else {
