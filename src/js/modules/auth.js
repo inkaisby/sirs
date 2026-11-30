@@ -356,8 +356,8 @@ export function switchRole(role, nip = appState.currentNip, sessionData = null) 
   const session = sessionData || getActiveSession();
   const displayName = session?.fullName || session?.user || meta.user;
 
-  const userInfo = document.getElementById('header-user-info');
-  if (userInfo) userInfo.textContent = `${displayName} (${nip})`;
+  updateHeaderGreeting(displayName, nip);
+  startHeaderClockTicker();
 
   // Perbarui label sidebar
   const sidebarUserName = document.getElementById('sidebar-user-name');
@@ -479,4 +479,82 @@ export function testSimulateGoogleLogin(role) {
   });
   enterDashboardWithRole(effectiveRole, mockUser.nip);
   showToast(`Berhasil masuk via Google RSUD: ${mockUser.user}`, 'success');
+}
+
+export function updateHeaderGreeting(displayName, nip) {
+  const salutationEl = document.getElementById('greeting-salutation');
+  const iconEl = document.getElementById('greeting-icon');
+  const userInfoEl = document.getElementById('header-user-info');
+  const dateEl = document.getElementById('header-live-date');
+  const timeEl = document.getElementById('header-live-time');
+
+  const now = new Date();
+  const hour = now.getHours();
+  let salutation = 'Selamat Datang,';
+  let icon = '👋';
+
+  if (hour >= 4 && hour < 11) {
+    salutation = 'Selamat Pagi,';
+    icon = '🌅';
+  } else if (hour >= 11 && hour < 15) {
+    salutation = 'Selamat Siang,';
+    icon = '☀️';
+  } else if (hour >= 15 && hour < 18) {
+    salutation = 'Selamat Sore,';
+    icon = '🌤️';
+  } else {
+    salutation = 'Selamat Malam,';
+    icon = '🌙';
+  }
+
+  if (salutationEl) salutationEl.textContent = salutation;
+  if (iconEl) iconEl.textContent = icon;
+
+  if (userInfoEl) {
+    const rawName = displayName || userInfoEl.textContent || 'Petugas Jaga';
+    const cleanName = rawName.replace(/\s*\(.*?\)\s*/g, '').trim();
+    userInfoEl.textContent = cleanName;
+    if (nip) {
+      userInfoEl.title = `Petugas: ${cleanName} (NIP: ${nip})`;
+    }
+  }
+
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  if (dateEl) {
+    dateEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+
+  if (timeEl) {
+    const hoursStr = String(now.getHours()).padStart(2, '0');
+    const minutesStr = String(now.getMinutes()).padStart(2, '0');
+    timeEl.innerHTML = `<span>${hoursStr}</span><span class="animate-clock-colon">:</span><span>${minutesStr}</span>&nbsp;<span class="text-[10px] text-slate-500 font-semibold">WIB</span>`;
+  }
+}
+
+export function startHeaderClockTicker() {
+  if (window._headerClockTickerStarted) return;
+  window._headerClockTickerStarted = true;
+
+  function tick() {
+    const timeEl = document.getElementById('header-live-time');
+    const now = new Date();
+    const hoursStr = String(now.getHours()).padStart(2, '0');
+    const minutesStr = String(now.getMinutes()).padStart(2, '0');
+
+    if (timeEl) {
+      timeEl.innerHTML = `<span>${hoursStr}</span><span class="animate-clock-colon">:</span><span>${minutesStr}</span>&nbsp;<span class="text-[10px] text-slate-500 font-semibold">WIB</span>`;
+    }
+
+    if (now.getSeconds() === 0) {
+      updateHeaderGreeting();
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
 }

@@ -53,7 +53,9 @@ import {
   closeModalGoogleConfig,
   copySupabaseCallbackUri,
   testSimulateGoogleLogin,
-  initIdleTimerWatcher
+  initIdleTimerWatcher,
+  updateHeaderGreeting,
+  startHeaderClockTicker
 } from './modules/auth.js';
 
 import {
@@ -122,6 +124,8 @@ window.submitModalLogin = submitModalLogin;
 window.enterPublicDisplay = enterPublicDisplay;
 window.logoutToPortal = logoutToPortal;
 window.switchRole = switchRole;
+window.updateHeaderGreeting = updateHeaderGreeting;
+window.startHeaderClockTicker = startHeaderClockTicker;
 window.openWardDetail = openWardDetail;
 window.openPatientDrawer = openPatientDrawer;
 window.closePatientDrawer = closePatientDrawer;
@@ -180,9 +184,11 @@ window.executeDeleteMasterItem = executeDeleteMasterItem;
 // INISIALISASI UTAMA SAAT HALAMAN DIMUAT
 // =========================================================================
 async function initApp() {
-  // 1. Inisialisasi event listener background
+  // 1. Inisialisasi event listener background & ticker jam header
   initIdleTimerWatcher();
   initClipboardPasteListener();
+  startHeaderClockTicker();
+  updateHeaderGreeting();
 
   // 2. Pemulihan Sesi Instan (Prioritas Nol-Detik: Mencegah Flash ke Portal Login)
   const existingSession = getActiveSession();

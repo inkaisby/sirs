@@ -3,6 +3,7 @@ import { showToast } from '../ui/toast.js';
 import { switchTab, renderSidebarWards } from '../ui/navigation.js';
 import { renderBedBoard } from './wards.js';
 import { getActiveSession, createSecureSession, logSecurityAudit } from '../supabaseClient.js';
+import { updateHeaderGreeting } from './auth.js';
 
 let currentCompressedPhotoDataUrl = null;
 
@@ -127,8 +128,7 @@ export async function applyWardDutySwitch() {
   const userRoleBadge = document.getElementById('sidebar-user-role-badge');
   if (userRoleBadge) userRoleBadge.textContent = `Ruang ${wardName}`;
 
-  const userInfo = document.getElementById('header-user-info');
-  if (userInfo) userInfo.textContent = `${currentMeta.user} (${appState.currentNip})`;
+  updateHeaderGreeting(currentMeta.user, appState.currentNip);
 
   const badgeHeader = document.getElementById('role-badge-header');
   if (badgeHeader) badgeHeader.textContent = currentMeta.label;

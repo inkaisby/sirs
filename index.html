@@ -32,15 +32,44 @@
               try {
                 var dispName = sess.fullName || sess.user;
                 if (dispName) {
+                  var cleanName = dispName.replace(/\s*\(.*?\)\s*/g, '').trim();
                   var uInfo = document.getElementById('header-user-info');
-                  if (uInfo) uInfo.textContent = dispName + (sess.nip ? ' (' + sess.nip + ')' : '');
+                  if (uInfo) {
+                    uInfo.textContent = cleanName;
+                    uInfo.title = 'Petugas: ' + dispName + (sess.nip ? ' (' + sess.nip + ')' : '');
+                  }
                   var sName = document.getElementById('sidebar-user-name');
-                  if (sName) sName.textContent = dispName.split('(')[0].trim();
+                  if (sName) sName.textContent = cleanName;
                   var sBadge = document.getElementById('sidebar-user-role-badge');
                   if (sBadge && sess.allowedWard && sess.allowedWard !== 'ALL' && sess.allowedWard !== 'NONE') {
                     sBadge.textContent = 'Ruang ' + sess.allowedWard;
                   }
                 }
+                
+                // Sinkronisasi sapaan & waktu real-time instan
+                var dNow = new Date();
+                var hr = dNow.getHours();
+                var sEl = document.getElementById('greeting-salutation');
+                var icEl = document.getElementById('greeting-icon');
+                if (sEl) {
+                  if (hr >= 4 && hr < 11) { sEl.textContent = 'Selamat Pagi,'; if (icEl) icEl.textContent = '🌅'; }
+                  else if (hr >= 11 && hr < 15) { sEl.textContent = 'Selamat Siang,'; if (icEl) icEl.textContent = '☀️'; }
+                  else if (hr >= 15 && hr < 18) { sEl.textContent = 'Selamat Sore,'; if (icEl) icEl.textContent = '🌤️'; }
+                  else { sEl.textContent = 'Selamat Malam,'; if (icEl) icEl.textContent = '🌙'; }
+                }
+                var dtEl = document.getElementById('header-live-date');
+                if (dtEl) {
+                  var dys = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+                  var mos = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                  dtEl.textContent = dys[dNow.getDay()] + ', ' + dNow.getDate() + ' ' + mos[dNow.getMonth()] + ' ' + dNow.getFullYear();
+                }
+                var tmEl = document.getElementById('header-live-time');
+                if (tmEl) {
+                  var hh = String(hr).padStart(2, '0');
+                  var mm = String(dNow.getMinutes()).padStart(2, '0');
+                  tmEl.innerHTML = '<span>' + hh + '</span><span class="animate-clock-colon">:</span><span>' + mm + '</span>&nbsp;<span class="text-[10px] text-slate-500 font-semibold">WIB</span>';
+                }
+
                 var targetTab = sess.activeTab || (sess.allowedWard && sess.allowedWard !== 'ALL' && sess.allowedWard !== 'NONE' ? 'wards' : null);
                 if (targetTab && targetTab !== 'dashboard') {
                   var dashEl = document.getElementById('tab-dashboard');
@@ -147,11 +176,59 @@
       animation: softPulse 2.4s ease-in-out infinite;
     }
 
+    /* Animasi Estetik Header Greeting & Live Clock */
+    @keyframes greetingFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-3px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes clockColonBlink {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.15;
+      }
+    }
+
+    @keyframes gentleIconFloat {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-2px);
+      }
+    }
+
+    .animate-greeting-fade {
+      animation: greetingFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-clock-colon {
+      animation: clockColonBlink 1s ease-in-out infinite;
+      display: inline-block;
+      margin: 0 1px;
+    }
+
+    .animate-gentle-bounce {
+      animation: gentleIconFloat 2.8s ease-in-out infinite;
+      display: inline-block;
+    }
+
     /* Dukungan aksesibilitas bagi pengguna yang mengurangi animasi */
     @media (prefers-reduced-motion: reduce) {
       .motion-view-enter,
       .motion-card-item,
-      .status-pulse-dot {
+      .status-pulse-dot,
+      .animate-greeting-fade,
+      .animate-clock-colon,
+      .animate-gentle-bounce {
         animation: none !important;
         opacity: 1 !important;
         transform: none !important;
@@ -653,7 +730,21 @@
               <div class="flex items-center gap-2">
                 <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">SIIRS RSUD Dr. M. Soewandhie</h1>
               </div>
-              <p class="text-[11px] text-slate-500">Sistem Informasi Integrasi • <span id="header-user-info" class="font-semibold text-slate-700">Petugas Jaga</span></p>
+              <div id="header-greeting-wrapper" class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-0.5 animate-greeting-fade">
+                <span class="inline-flex items-center gap-1">
+                  <span id="greeting-icon" class="text-xs inline-block animate-gentle-bounce select-none">☀️</span>
+                  <span id="greeting-salutation" class="font-semibold text-slate-700">Selamat Siang,</span>
+                  <span id="header-user-info" class="font-bold text-blue-700 tracking-tight">Petugas Jaga</span>
+                </span>
+                <span class="text-slate-300 hidden sm:inline select-none">•</span>
+                <span id="header-live-datetime" class="inline-flex items-center gap-1.5 text-slate-600 font-medium bg-slate-100/80 border border-slate-200/70 px-2 py-0.5 rounded-md">
+                  <span id="header-live-date">Senin, 30 November 2026</span>
+                  <span class="text-slate-300 select-none">|</span>
+                  <span id="header-live-time" class="tabular-nums font-bold text-slate-800 tracking-wide flex items-center">
+                    <span>13</span><span class="animate-clock-colon">:</span><span>35</span>&nbsp;<span class="text-[10px] text-slate-500 font-semibold">WIB</span>
+                  </span>
+                </span>
+              </div>
             </div>
           </div>
 
