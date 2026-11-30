@@ -1,8 +1,19 @@
 {
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/src/:match*",
-      "destination": "/404.html"
+      "source": "/src/:path*",
+      "destination": "/404.html",
+      "permanent": false
+    },
+    {
+      "source": "/sql/:path*",
+      "destination": "/404.html",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "/404.html",
+      "permanent": false
     }
   ],
   "headers": [
