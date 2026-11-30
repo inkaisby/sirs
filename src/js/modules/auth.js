@@ -7,6 +7,7 @@ import { loadSavedAvatar, openAccountSettingsModal } from './account.js';
 import {
   initSupabase,
   getConnectionState,
+  getActiveSession,
   authenticatePetugas,
   createSecureSession,
   destroySession,

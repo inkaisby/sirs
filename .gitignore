@@ -18,6 +18,7 @@ dump*.sql
 # Dependencies & Build
 node_modules/
 .vercel
+.playwright-cli/
 
 # File Scratch & Ekstrak Sementara
 check_*.py

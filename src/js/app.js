@@ -171,9 +171,9 @@ window.closeMasterModal = closeMasterModal;
 window.submitMasterForm = submitMasterForm;
 
 // =========================================================================
-// INISIALISASI UTAMA SAAT HALAMAN DIMUAT (DOMContentLoaded)
+// INISIALISASI UTAMA SAAT HALAMAN DIMUAT
 // =========================================================================
-window.addEventListener('DOMContentLoaded', async () => {
+async function initApp() {
   // 1. Inisialisasi event listener background
   initIdleTimerWatcher();
   initClipboardPasteListener();
@@ -243,4 +243,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     enterDashboardWithRole(existingSession.role, existingSession.nip);
     showToast(`Sesi aktif dipulihkan: ${existingSession.user}`, 'info');
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

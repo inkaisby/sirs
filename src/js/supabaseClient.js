@@ -3,6 +3,7 @@
  * RSUD Dr. M. Soewandhie Surabaya
  */
 
+import { createClient } from '@supabase/supabase-js';
 import { SIIRS_CONFIG } from './config.js';
 
 let supabaseClient = null;
@@ -228,7 +229,6 @@ export async function initSupabase() {
   connectionState.mode = 'checking';
 
   try {
-    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
     supabaseClient = createClient(url, key, {
       auth: { persistSession: true },
       realtime: { params: { eventsPerSecond: 10 } }
@@ -237,7 +237,7 @@ export async function initSupabase() {
     // 1. Uji koneksi ringan ke tabel siirs_beds
     const { data, error: bedErr } = await supabaseClient.from('siirs_beds').select('id').limit(1);
     
-    if (!bedErr) {
+    if (!bedErr || bedErr.code === '42501') {
       connectionState.isConnected = true;
       connectionState.mode = SIIRS_CONFIG.isLocal ? 'local' : 'cloud';
       connectionState.endpoint = url;
@@ -382,6 +382,31 @@ export async function authenticatePetugas(nipInput, passwordInput, roleSelected)
       }
     } catch (e) {
       console.warn('Verifikasi RPC app_users dilewati karena galat jaringan:', e);
+    }
+  }
+
+  // 4. Verifikasi cadangan (Stand-Alone Offline Mode) jika database offline atau RPC tidak terjangkau
+  if (!dbCheckPerformed && !isVerified) {
+    const offlineUsers = {
+      cathlab: { password: 'password', altPassword: 'password', role: 'cathlab', name: 'Petugas Cathlab' },
+      admin: { password: 'password', altPassword: 'password', role: 'admin_yanmed', name: 'Admin Pelayanan Medik' },
+      '199204152020121004': { password: 'password', altPassword: 'password', role: 'admin_yanmed', name: 'dr. Moch. Faishal Riza, Sp.JP' },
+      '199508102022032008': { password: 'password', altPassword: 'password', role: 'igd_admission', name: 'Ns. Ratna Sari, S.Kep' },
+      nurse_dahlia: { password: 'password', altPassword: 'password', role: 'nurse_dahlia', name: 'Perawat Dahlia' }
+    };
+
+    const uname = (nip || '').toLowerCase();
+    const fallbackUser = offlineUsers[uname];
+
+    if (fallbackUser && (password === fallbackUser.password || password === fallbackUser.altPassword)) {
+      isVerified = true;
+      userDetails = {
+        id: 'offline-' + uname,
+        username: uname,
+        role: fallbackUser.role,
+        full_name: fallbackUser.name,
+        is_offline_fallback: true
+      };
     }
   }
 

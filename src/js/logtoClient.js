@@ -3,6 +3,7 @@
  * SIIRS RSUD Dr. M. Soewandhie Surabaya
  */
 
+import LogtoClient from '@logto/browser';
 import { LOGTO_CONFIG } from './config.js';
 import { createSecureSession, logSecurityAudit } from './supabaseClient.js';
 
@@ -21,7 +22,6 @@ export async function initLogtoClient() {
   }
 
   try {
-    const { default: LogtoClient } = await import('https://esm.sh/@logto/browser');
     logtoInstance = new LogtoClient({
       endpoint,
       appId,

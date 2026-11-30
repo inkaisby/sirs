@@ -30,7 +30,7 @@ function getSafeSupabaseUrl() {
 const CLOUD_SUPABASE_URL = getSafeSupabaseUrl();
 const CLOUD_SUPABASE_ANON_KEY = window.SIIRS_ENV?.SUPABASE_ANON_KEY || DEFAULT_CLOUD_SUPABASE_ANON_KEY;
 
-const currentDbTarget = localStorage.getItem('SIIRS_DB_TARGET') || 'cloud';
+const currentDbTarget = isLocalHost ? (localStorage.getItem('SIIRS_DB_TARGET') || 'cloud') : 'cloud';
 
 export const SIIRS_CONFIG = {
   appName: 'SIIRS RSUD Dr. M. Soewandhie',
