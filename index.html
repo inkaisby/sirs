@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https: wss:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https: wss:;" />
   <title>SIIRS — Sistem Informasi Integrasi Rumah Sakit | RSUD Dr. M. Soewandhie</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
@@ -1559,7 +1559,44 @@
     </div>
   </div>
 
-  <!-- Modul Aplikasi Terpadu SIIRS (Production Minified Bundle) -->
-  <script type="module" src="./dist/app.min.js"></script>
+  <!-- Proteksi Akses & Runtime Loader SIIRS -->
+  <script>
+    document.addEventListener('keydown', function(e) {
+      if (
+        e.keyCode === 123 || 
+        (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67)) || 
+        (e.ctrlKey && (e.keyCode === 85 || e.keyCode === 83))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    });
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+    });
+  </script>
+  <script type="module">
+    (async () => {
+      try {
+        const res = await fetch('./dist/app.min.js?_t=' + Date.now(), {
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const code = await res.text();
+        const blob = new Blob([code], { type: 'application/javascript' });
+        const blobUrl = URL.createObjectURL(blob);
+        const scriptEl = document.createElement('script');
+        scriptEl.type = 'module';
+        scriptEl.src = blobUrl;
+        scriptEl.onload = () => {
+          URL.revokeObjectURL(blobUrl);
+          scriptEl.remove();
+        };
+        document.body.appendChild(scriptEl);
+      } catch (err) {
+        console.error('Gagal menginisialisasi runtime SIIRS:', err);
+      }
+    })();
+  </script>
 </body>
 </html>
