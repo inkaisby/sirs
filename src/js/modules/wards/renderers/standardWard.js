@@ -7,7 +7,18 @@ import { openPatientDrawer, calculateAgeFromBirthDate } from '../patientDetailDr
 let activeClassFilter = 'ALL';
 let activeViewMode = 'table'; // 'table' | 'grid'
 let patientSearchQuery = '';
+let sortColumn = 'no';
+let sortDirection = 'asc';
 const syncedWards = new Set();
+
+function getSortIcon(colKey) {
+  if (sortColumn === colKey) {
+    return sortDirection === 'asc'
+      ? `<svg class="w-3 h-3 text-blue-600 shrink-0 ml-1 inline-block" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>`
+      : `<svg class="w-3 h-3 text-blue-600 shrink-0 ml-1 inline-block" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>`;
+  }
+  return `<svg class="w-3 h-3 text-slate-400 opacity-60 group-hover:opacity-100 group-hover:text-blue-600 shrink-0 ml-1 inline-block transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>`;
+}
 
 function getTodayDateStr() {
   const now = new Date();
@@ -856,6 +867,53 @@ function renderFilteredBody(ward, container, canEdit, meta) {
     rows.push(r);
   }
 
+  // Pengurutan (Sorting) data tabel berdasarkan kolom dan arah yang aktif
+  if (sortColumn) {
+    rows.sort((a, b) => {
+      let valA = a[sortColumn] ?? '';
+      let valB = b[sortColumn] ?? '';
+
+      if (sortColumn === 'no') {
+        const numA = Number(valA) || 0;
+        const numB = Number(valB) || 0;
+        return sortDirection === 'asc' ? numA - numB : numB - numA;
+      }
+
+      if (sortColumn === 'age') {
+        const numA = parseInt(valA) || 0;
+        const numB = parseInt(valB) || 0;
+        return sortDirection === 'asc' ? numA - numB : numB - numA;
+      }
+
+      if (sortColumn === 'tglMrs') {
+        const parseDate = (dStr) => {
+          if (!dStr) return 0;
+          const parts = String(dStr).split('/');
+          if (parts.length === 3) {
+            return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`).getTime() || 0;
+          }
+          return 0;
+        };
+        const timeA = parseDate(valA);
+        const timeB = parseDate(valB);
+        return sortDirection === 'asc' ? timeA - timeB : timeB - timeA;
+      }
+
+      if (sortColumn === 'lama') {
+        const numA = parseInt(valA) || 0;
+        const numB = parseInt(valB) || 0;
+        if (numA !== numB) {
+          return sortDirection === 'asc' ? numA - numB : numB - numA;
+        }
+      }
+
+      const strA = String(valA).toLowerCase();
+      const strB = String(valB).toLowerCase();
+      const comp = strA.localeCompare(strB, 'id', { numeric: true });
+      return sortDirection === 'asc' ? comp : -comp;
+    });
+  }
+
   if (rows.length === 0) {
     wrapper.className = 'w-full py-12 text-center text-slate-400 text-xs font-semibold bg-white rounded-2xl border border-slate-200 shadow-2xs';
     wrapper.innerHTML = `
@@ -905,40 +963,111 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
         <thead class="sticky top-0 z-30 bg-slate-100 text-slate-700 text-[11px] font-black uppercase tracking-wider border-b border-slate-200 shadow-2xs whitespace-nowrap">
           <tr>
             <!-- Kolom 1: No (Sticky Left: 0) -->
-            <th class="py-3 px-2 text-center sticky left-0 z-40 bg-slate-100 w-12 min-w-[48px] max-w-[48px] border-r border-slate-200 whitespace-nowrap">No</th>
+            <th data-sort="no" class="py-3 px-2 text-center sticky left-0 z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-12 min-w-[48px] max-w-[48px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No">
+              <span class="inline-flex items-center justify-center gap-0.5 w-full">
+                <span>No</span>
+                ${getSortIcon('no')}
+              </span>
+            </th>
 
             <!-- Kolom 2: No. Kamar (Sticky Left: 48px) -->
-            <th class="py-3 px-3 text-left sticky left-[48px] z-40 bg-slate-100 w-[130px] min-w-[130px] max-w-[130px] border-r border-slate-200 whitespace-nowrap">No. Kamar</th>
+            <th data-sort="bedCode" class="py-3 px-3 text-left sticky left-[48px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[130px] min-w-[130px] max-w-[130px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No. Kamar">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>No. Kamar</span>
+                ${getSortIcon('bedCode')}
+              </span>
+            </th>
 
             <!-- Kolom 3: No. RM (Sticky Left: 178px - Klik untuk Drawer Detail & Rekam Pasien) -->
-            <th class="py-3 px-2 text-center sticky left-[178px] z-40 bg-slate-100 w-[120px] min-w-[120px] max-w-[120px] border-r border-slate-200 whitespace-nowrap" title="Klik nomor RM untuk membuka Drawer Detail &amp; Edit Pasien">
-              <span class="inline-flex items-center justify-center gap-1 whitespace-nowrap">
-                No. RM
-                <svg class="w-3 h-3 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            <th data-sort="norm" class="py-3 px-2 text-center sticky left-[178px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[120px] min-w-[120px] max-w-[120px] border-r border-slate-200 whitespace-nowrap" title="Urutkan No. RM">
+              <span class="inline-flex items-center justify-center gap-1 w-full whitespace-nowrap">
+                <span>No. RM</span>
+                ${getSortIcon('norm')}
               </span>
             </th>
 
             <!-- Kolom 4: Nama Pasien (Floating / Sticky Left: 298px) -->
-            <th class="py-3 px-3.5 sticky left-[298px] z-40 bg-slate-100 w-[240px] min-w-[240px] border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)] whitespace-nowrap">
-              Nama Pasien
+            <th data-sort="name" class="py-3 px-3.5 sticky left-[298px] z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition w-[240px] min-w-[240px] border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)] whitespace-nowrap" title="Urutkan Nama Pasien">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Nama Pasien</span>
+                ${getSortIcon('name')}
+              </span>
             </th>
 
             <!-- Kolom 5 s.d 15: Scrollable Normal ke Kanan -->
-            <th class="py-3 px-2 text-center min-w-[75px] whitespace-nowrap">Usia</th>
-            <th class="py-3 px-3.5 min-w-[260px] whitespace-nowrap">Diagnosa Medis</th>
-            <th class="py-3 px-2 text-center min-w-[110px] whitespace-nowrap">Tgl MRS</th>
-            <th class="py-3 px-2 text-center min-w-[95px] whitespace-nowrap">Lama MRS</th>
-            <th class="py-3 px-3 min-w-[145px] whitespace-nowrap">Pembiayaan</th>
-            <th class="py-3 px-3 min-w-[130px] whitespace-nowrap">Dari</th>
-            <th class="py-3 px-3 min-w-[175px] whitespace-nowrap">Rencana PINRU</th>
-            <th class="py-3 px-3 min-w-[170px] whitespace-nowrap">Penerima Inden</th>
-            <th class="py-3 px-3 min-w-[150px] whitespace-nowrap">Petugas ADMISI</th>
-            <th class="py-3 px-3 min-w-[175px] text-center whitespace-nowrap">Tanggal dan Jam 0:0:0</th>
-            <th class="py-3 px-3 min-w-[160px] whitespace-nowrap">Asal Inden</th>
+            <th data-sort="age" class="py-3 px-2 text-center min-w-[75px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Usia">
+              <span class="inline-flex items-center justify-center gap-0.5 w-full">
+                <span>Usia</span>
+                ${getSortIcon('age')}
+              </span>
+            </th>
+            <th data-sort="diag" class="py-3 px-3.5 min-w-[260px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Diagnosa Medis">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Diagnosa Medis</span>
+                ${getSortIcon('diag')}
+              </span>
+            </th>
+            <th data-sort="tglMrs" class="py-3 px-2 text-center min-w-[110px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Tgl MRS">
+              <span class="inline-flex items-center justify-center gap-0.5 w-full">
+                <span>Tgl MRS</span>
+                ${getSortIcon('tglMrs')}
+              </span>
+            </th>
+            <th data-sort="lama" class="py-3 px-2 text-center min-w-[95px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Lama MRS">
+              <span class="inline-flex items-center justify-center gap-0.5 w-full">
+                <span>Lama MRS</span>
+                ${getSortIcon('lama')}
+              </span>
+            </th>
+            <th data-sort="pembiayaan" class="py-3 px-3 min-w-[145px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Pembiayaan">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Pembiayaan</span>
+                ${getSortIcon('pembiayaan')}
+              </span>
+            </th>
+            <th data-sort="dari" class="py-3 px-3 min-w-[130px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Dari">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Dari</span>
+                ${getSortIcon('dari')}
+              </span>
+            </th>
+            <th data-sort="pinru" class="py-3 px-3 min-w-[175px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Rencana PINRU">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Rencana PINRU</span>
+                ${getSortIcon('pinru')}
+              </span>
+            </th>
+            <th data-sort="penerima" class="py-3 px-3 min-w-[170px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Penerima Inden">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Penerima Inden</span>
+                ${getSortIcon('penerima')}
+              </span>
+            </th>
+            <th data-sort="admisi" class="py-3 px-3 min-w-[150px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Petugas ADMISI">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Petugas ADMISI</span>
+                ${getSortIcon('admisi')}
+              </span>
+            </th>
+            <th data-sort="jam" class="py-3 px-3 min-w-[175px] text-center hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Tanggal dan Jam">
+              <span class="inline-flex items-center justify-center gap-1 w-full">
+                <span>Tanggal dan Jam</span>
+                ${getSortIcon('jam')}
+              </span>
+            </th>
+            <th data-sort="asal" class="py-3 px-3 min-w-[160px] hover:bg-slate-200/90 cursor-pointer select-none group transition whitespace-nowrap" title="Urutkan Asal Inden">
+              <span class="inline-flex items-center justify-between w-full">
+                <span>Asal Inden</span>
+                ${getSortIcon('asal')}
+              </span>
+            </th>
 
             <!-- Kolom 16: Status Bed & Aksi Hapus (Sticky Right) -->
-            <th class="py-3 px-3 text-center min-w-[175px] w-[175px] sticky right-0 z-40 bg-slate-100 border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">
-              Status &amp; Aksi
+            <th data-sort="status" class="py-3 px-3 text-center min-w-[175px] w-[175px] sticky right-0 z-40 bg-slate-100 hover:bg-slate-200/90 cursor-pointer select-none group transition border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap" title="Urutkan Status Bed">
+              <span class="inline-flex items-center justify-center gap-1 w-full">
+                <span>Status &amp; Aksi</span>
+                ${getSortIcon('status')}
+              </span>
             </th>
           </tr>
         </thead>
@@ -948,6 +1077,21 @@ function renderTableView(rows, wrapper, ward, container, canEdit, meta) {
   `;
 
   wrapper.appendChild(tableCard);
+
+  // Pasang event listener pengurutan kolom header tabel
+  tableCard.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.sort;
+      if (!col) return;
+      if (sortColumn === col) {
+        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortColumn = col;
+        sortDirection = 'asc';
+      }
+      renderFilteredBody(ward, container, canEdit, meta);
+    });
+  });
 
   const tbody = tableCard.querySelector('#ward-patient-table-tbody');
   rows.forEach((r) => {
