@@ -4,17 +4,25 @@ import { escapeHtml } from '../../ui/sanitize.js';
 import { getConnectionState, updateBedStatusDb, saveBedPatientDetailsDb } from '../../supabaseClient.js';
 import { getMasterAsalUnitList, renderPinruOptions } from './renderers/standardWard.js';
 import { annotateActiveModalTitle, clearModalAnnotations } from '../../ui/visualEffects.js';
+import { lookupPatientByNorm, lookupPatientHistoryByNorm, formatPatientVerificationLine } from '../../services/bdrsApi.js';
 
 let activeDrawerRecord = null;
 let activeDrawerWard = null;
 let activeDrawerCanEdit = true;
 let activeDrawerOnUpdate = null;
-let activeTab = 'pasien'; // 'pasien' | 'admisi' | 'klinis' | 'pembiayaan' | 'resume'
+let activeTab = 'pasien'; // 'pasien' | 'admisi' | 'klinis' | 'pembiayaan' | 'resume' | 'riwayat'
 let sidebarCollapsed = false;
 let mobileMenuOpen = false;
 let zoomPercent = 100;
 let titleCopied = false;
 let waCopied = false;
+let simrsHistoryState = {
+  norm: '',
+  loading: false,
+  error: '',
+  data: null,
+  subTab: 'ri'
+};
 
 const DRAWER_ID = 'ward-patient-detail-drawer';
 
@@ -234,8 +242,17 @@ export function openPatientDrawer(ward, bedRecord, canEdit = true, onUpdate = nu
   mobileMenuOpen = false;
   titleCopied = false;
   waCopied = false;
+  simrsHistoryState = {
+    norm: String(bedRecord?.norm || '').replace(/\D/g, ''),
+    loading: false,
+    error: '',
+    data: bedRecord?._simrsHistory || null,
+    subTab: 'ri'
+  };
 
   if (!activeDrawerRecord.jk) activeDrawerRecord.jk = 'Laki-laki';
+  if (!activeDrawerRecord.nik) activeDrawerRecord.nik = '';
+  if (!activeDrawerRecord.golDarah) activeDrawerRecord.golDarah = '';
   if (!activeDrawerRecord.tglLahir) activeDrawerRecord.tglLahir = '';
   if (!activeDrawerRecord.alamat) activeDrawerRecord.alamat = 'Surabaya';
   if (!activeDrawerRecord.noTelp) activeDrawerRecord.noTelp = '';
@@ -337,6 +354,13 @@ function renderDrawerDom() {
       label: 'Resume & Operan WA',
       shortLabel: 'Resume WA',
       icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>`
+    },
+    {
+      id: 'riwayat',
+      num: '6',
+      label: 'Riwayat SIMRS',
+      shortLabel: 'Riwayat SIMRS',
+      icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
     }
   ];
 
@@ -358,9 +382,18 @@ function renderDrawerDom() {
           <!-- Judul Rekam Medis: No RM, Nama, Bed & Bangsal -->
           <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-hidden text-xs sm:text-sm font-semibold whitespace-nowrap">
             <span class="text-slate-300 text-xs hidden lg:inline">${todayStr}</span>
-            <span id="drawer-header-norm" class="font-mono font-black text-amber-200 bg-amber-950/60 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0">
-              RM: ${escapeHtml(r.norm || 'BELUM TERDAFTAR')}
-            </span>
+            ${r.norm ? `
+              <button type="button" id="drawer-header-norm"
+                onclick="closePatientDrawer(); openPatientHistoryByNorm('${escapeHtml(r.norm)}');"
+                class="font-mono font-black text-amber-200 bg-amber-950/60 hover:bg-amber-800/80 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0 transition cursor-pointer"
+                title="Klik No. RM untuk membuka History Pasien SIMRS lengkap">
+                RM: ${escapeHtml(r.norm)}
+              </button>
+            ` : `
+              <span id="drawer-header-norm" class="font-mono font-black text-amber-200 bg-amber-950/60 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs tracking-tight shrink-0">
+                RM: BELUM TERDAFTAR
+              </span>
+            `}
             <span id="drawer-header-name" class="font-bold text-white truncate max-w-[120px] sm:max-w-[200px] md:max-w-[260px]">
               ${escapeHtml(r.name || '— Bed Kosong —')}
             </span>
@@ -499,13 +532,30 @@ function renderTabContentHtml(r, ward, canEdit) {
             <!-- No. RM -->
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">No. Rekam Medis (RM)</label>
-              <input type="text" data-drawer-field="norm" value="${r.norm || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Contoh: 01-24-89" class="${inputClass} font-mono font-bold text-blue-900" />
+              <div class="flex items-center gap-1.5">
+                <input type="text" data-drawer-field="norm" value="${escapeHtml(r.norm || '')}" ${!canEdit ? 'readonly' : ''} placeholder="Contoh: 919759" class="${inputClass} min-w-0 flex-1 font-mono font-bold text-blue-900" />
+                ${canEdit ? `
+                  <button type="button" id="btn-drawer-lookup-bdrs" class="shrink-0 px-2.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] transition cursor-pointer flex items-center gap-1" title="Tarik identitas pasien dari SIMRS/BDRS">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>SIMRS</span>
+                  </button>
+                ` : ''}
+              </div>
             </div>
 
             <!-- Nama Lengkap Pasien -->
             <div class="sm:col-span-2">
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Lengkap Pasien</label>
-              <input type="text" data-drawer-field="name" value="${r.name || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Nama lengkap sesuai KTP/BPJS..." class="${inputClass} font-bold text-slate-900" />
+              <input type="text" data-drawer-field="name" value="${escapeHtml(r.name || '')}" ${!canEdit ? 'readonly' : ''} placeholder="Nama lengkap sesuai KTP/BPJS..." class="${inputClass} font-bold text-slate-900" />
+            </div>
+
+            <!-- Strip Status Lookup SIMRS -->
+            <div id="drawer-bdrs-status" class="hidden sm:col-span-2 md:col-span-3 rounded-lg border px-3 py-2 text-[11px] font-medium"></div>
+
+            <!-- NIK 16 Digit -->
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">NIK (KTP)</label>
+              <input type="text" data-drawer-field="nik" value="${escapeHtml(r.nik || '')}" ${!canEdit ? 'readonly' : ''} placeholder="16 digit NIK..." class="${inputClass} font-mono" />
             </div>
 
             <!-- Usia (Readonly / Auto dari Tanggal Lahir) -->
@@ -540,13 +590,19 @@ function renderTabContentHtml(r, ward, canEdit) {
             <!-- No. Telepon Pasien -->
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">No. Kontak / HP</label>
-              <input type="text" data-drawer-field="noTelp" value="${r.noTelp || ''}" ${!canEdit ? 'readonly' : ''} placeholder="08xxxxxxxxxx" class="${inputClass} font-mono" />
+              <input type="text" data-drawer-field="noTelp" value="${escapeHtml(r.noTelp || '')}" ${!canEdit ? 'readonly' : ''} placeholder="08xxxxxxxxxx" class="${inputClass} font-mono" />
             </div>
 
             <!-- Penanggung Jawab -->
-            <div class="sm:col-span-2">
+            <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Keluarga / Penanggung Jawab (PJ)</label>
-              <input type="text" data-drawer-field="penanggungJawab" value="${r.penanggungJawab || ''}" ${!canEdit ? 'readonly' : ''} placeholder="Nama keluarga & nomor telepon..." class="${inputClass}" />
+              <input type="text" data-drawer-field="penanggungJawab" value="${escapeHtml(r.penanggungJawab || '')}" ${!canEdit ? 'readonly' : ''} placeholder="Nama keluarga & nomor telepon..." class="${inputClass}" />
+            </div>
+
+            <!-- Golongan Darah -->
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Golongan Darah</label>
+              <input type="text" data-drawer-field="golDarah" value="${escapeHtml(r.golDarah || '')}" ${!canEdit ? 'readonly' : ''} placeholder="A / B / AB / O" class="${inputClass} font-mono uppercase" />
             </div>
 
             <!-- Alamat Domisili -->
@@ -927,6 +983,218 @@ function renderTabContentHtml(r, ward, canEdit) {
     `;
   }
 
+  // TAB 6: RIWAYAT MEDIS SIMRS (RI / IGD / RJ / PENUNJANG / RUJUKAN)
+  if (activeTab === 'riwayat') {
+    const h = simrsHistoryState.data;
+    const summary = h?.summary || {};
+    const subTabs = [
+      { id: 'ri', label: 'Rawat Inap', count: h ? (h.rawat_inap?.length || 0) : 0 },
+      { id: 'igd', label: 'IGD', count: h ? (h.igd?.length || 0) : 0 },
+      { id: 'rj', label: 'Rawat Jalan', count: h ? (h.rawat_jalan?.length || 0) : 0 },
+      { id: 'pm', label: 'Penunjang Medis', count: h ? (h.penunjang_medis?.length || 0) : 0 },
+      { id: 'rujukan', label: 'Rujukan', count: h ? (h.rujukan?.length || 0) : 0 }
+    ];
+
+    const renderHistoryBody = () => {
+      if (!r.norm) {
+        return `<div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">No. RM pasien belum diisi. Masukkan No. RM di Tab 1 (Identitas Pasien) untuk melihat riwayat SIMRS.</div>`;
+      }
+      if (simrsHistoryState.loading) {
+        return `<div class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-xs text-blue-800 font-semibold">Mengambil riwayat kunjungan pasien RM ${escapeHtml(r.norm)} dari SIMRS RSUD...</div>`;
+      }
+      if (simrsHistoryState.error) {
+        return `<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">${escapeHtml(simrsHistoryState.error)}</div>`;
+      }
+      if (!h) {
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">Klik tombol <strong>Muat dari SIMRS</strong> untuk menarik riwayat kunjungan pasien ini.</div>`;
+      }
+
+      if (simrsHistoryState.subTab === 'ri') {
+        const rows = h.rawat_inap || [];
+        if (rows.length === 0) return `<p class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat Rawat Inap di SIMRS.</p>`;
+        return `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th class="py-2 pr-3">MRS</th>
+                  <th class="py-2 pr-3">KRS</th>
+                  <th class="py-2 pr-3">Ruang / Bed</th>
+                  <th class="py-2 pr-3">Kelas</th>
+                  <th class="py-2 pr-3">DPJP</th>
+                  <th class="py-2">Cara Bayar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(item => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 pr-3 font-mono whitespace-nowrap">${escapeHtml(item.tgl_masuk || '—')}</td>
+                    <td class="py-2 pr-3 font-mono whitespace-nowrap">${item.masih_dirawat ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">Dirawat</span>' : escapeHtml(item.tgl_keluar || '—')}</td>
+                    <td class="py-2 pr-3 font-bold text-slate-800">${escapeHtml([item.ruang, item.kamar, item.bed].filter(Boolean).join(' • ') || '—')}</td>
+                    <td class="py-2 pr-3">${escapeHtml(item.kelas || '—')}</td>
+                    <td class="py-2 pr-3">${escapeHtml(item.dpjp || '—')}</td>
+                    <td class="py-2">${escapeHtml(item.cara_bayar || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (simrsHistoryState.subTab === 'igd') {
+        const rows = h.igd || [];
+        if (rows.length === 0) return `<p class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat kunjungan IGD di SIMRS.</p>`;
+        return `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th class="py-2 pr-3">No. Daftar</th>
+                  <th class="py-2 pr-3">Waktu MRS</th>
+                  <th class="py-2 pr-3">Triage</th>
+                  <th class="py-2 pr-3">Kondisi</th>
+                  <th class="py-2">Cara Bayar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(item => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 pr-3 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.pendaftaran_no || '—')}</td>
+                    <td class="py-2 pr-3 font-mono whitespace-nowrap">${escapeHtml(item.jam_mrs || item.tgl_mrs || '—')}</td>
+                    <td class="py-2 pr-3 font-semibold">${escapeHtml(item.triage || '—')}</td>
+                    <td class="py-2 pr-3">${escapeHtml(item.kondisi_krs || item.kondisi_mrs || '—')}</td>
+                    <td class="py-2">${escapeHtml(item.cara_bayar || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (simrsHistoryState.subTab === 'rj') {
+        const rows = h.rawat_jalan || [];
+        if (rows.length === 0) return `<p class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat Rawat Jalan di SIMRS.</p>`;
+        return `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th class="py-2 pr-3">Tanggal</th>
+                  <th class="py-2 pr-3">Poliklinik / Unit</th>
+                  <th class="py-2 pr-3">Dokter</th>
+                  <th class="py-2">Cara Bayar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(item => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 pr-3 font-mono whitespace-nowrap">${escapeHtml(item.tgl_kunjungan || '—')}</td>
+                    <td class="py-2 pr-3 font-bold text-slate-800">${escapeHtml(item.poli || '—')}</td>
+                    <td class="py-2 pr-3">${escapeHtml(item.dokter || '—')}</td>
+                    <td class="py-2">${escapeHtml(item.cara_bayar || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (simrsHistoryState.subTab === 'pm') {
+        const rows = h.penunjang_medis || [];
+        if (rows.length === 0) return `<p class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat Penunjang Medis (Lab/Radiologi) di SIMRS.</p>`;
+        return `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th class="py-2 pr-3">Tanggal</th>
+                  <th class="py-2 pr-3">Jenis</th>
+                  <th class="py-2 pr-3">Pemeriksaan</th>
+                  <th class="py-2 pr-3">Dokter</th>
+                  <th class="py-2">Keterangan / Hasil</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(item => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 pr-3 font-mono whitespace-nowrap">${escapeHtml(item.tgl_periksa || '—')}</td>
+                    <td class="py-2 pr-3"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">${escapeHtml(item.jenis || 'PM')}</span></td>
+                    <td class="py-2 pr-3 font-bold text-slate-800">${escapeHtml(item.nama_pemeriksaan || '—')}</td>
+                    <td class="py-2 pr-3">${escapeHtml(item.dokter || '—')}</td>
+                    <td class="py-2 text-slate-600">${escapeHtml(item.hasil || item.keterangan || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const rujRows = h.rujukan || [];
+      if (rujRows.length === 0) return `<p class="text-xs text-slate-500 py-4 text-center">Belum ada daftar riwayat rujukan di SIMRS.</p>`;
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                <th class="py-2 pr-3">Tanggal</th>
+                <th class="py-2 pr-3">Nomor</th>
+                <th class="py-2 pr-3">Asal / Tujuan</th>
+                <th class="py-2">Diagnosa / Keterangan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${rujRows.map(item => `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2 pr-3 font-mono whitespace-nowrap">${escapeHtml(item.tanggal || '—')}</td>
+                  <td class="py-2 pr-3 font-mono">${escapeHtml(item.nomor || '—')}</td>
+                  <td class="py-2 pr-3 font-semibold">${escapeHtml([item.asal, item.tujuan].filter(Boolean).join(' -> ') || '—')}</td>
+                  <td class="py-2">${escapeHtml(item.diagnosa || item.keterangan || '—')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    return `
+      <div class="space-y-4 max-w-4xl">
+        <div class="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 sm:p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-700 shrink-0"></span>
+                Riwayat Kunjungan SIMRS RSUD
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Data langsung dari modul History Pasien SIMRS untuk RM <strong class="font-mono">${escapeHtml(r.norm || '—')}</strong>${summary.total_ri !== undefined ? ` &bull; RI: ${summary.total_ri}, IGD: ${summary.total_igd}, RJ: ${summary.total_rj}, PM: ${summary.total_pm}` : ''}</p>
+            </div>
+            <button type="button" id="btn-drawer-refresh-history" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs transition cursor-pointer" ${simrsHistoryState.loading ? 'disabled' : ''}>
+              ${simrsHistoryState.loading ? 'Memuat...' : 'Segarkan dari SIMRS'}
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
+            ${subTabs.map(st => `
+              <button type="button" data-history-subtab="${st.id}" class="btn-history-subtab px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                simrsHistoryState.subTab === st.id
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }">
+                ${st.label} <span class="ml-1 opacity-80">(${st.count})</span>
+              </button>
+            `).join('')}
+          </div>
+
+          ${renderHistoryBody()}
+        </div>
+      </div>
+    `;
+  }
+
   return '';
 }
 
@@ -1014,12 +1282,51 @@ function bindDrawerEvents(container) {
   });
 
   // Navigasi Tab
+  const loadDrawerSimrsHistory = async (forceRefresh = false) => {
+    const cleanNorm = String(r.norm || '').replace(/\D/g, '');
+    if (!cleanNorm) {
+      simrsHistoryState = { norm: '', loading: false, error: 'No. RM pasien belum diisi.', data: null, subTab: simrsHistoryState.subTab };
+      renderDrawerDom();
+      return;
+    }
+    if (!forceRefresh && simrsHistoryState.data && simrsHistoryState.norm === cleanNorm) {
+      return;
+    }
+    simrsHistoryState = { ...simrsHistoryState, norm: cleanNorm, loading: true, error: '' };
+    renderDrawerDom();
+
+    const res = await lookupPatientHistoryByNorm(cleanNorm, { refresh: forceRefresh });
+    if (res.found && res.history) {
+      r._simrsHistory = res.history;
+      simrsHistoryState = { ...simrsHistoryState, norm: cleanNorm, loading: false, error: '', data: res.history };
+    } else {
+      simrsHistoryState = { ...simrsHistoryState, norm: cleanNorm, loading: false, error: res.message || 'Gagal memuat riwayat dari SIMRS.', data: null };
+    }
+    if (activeTab === 'riwayat') {
+      renderDrawerDom();
+    }
+  };
+
   container.querySelectorAll('.btn-drawer-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
       mobileMenuOpen = false;
       renderDrawerDom();
+      if (activeTab === 'riwayat') {
+        loadDrawerSimrsHistory(false);
+      }
     });
+  });
+
+  container.querySelectorAll('.btn-history-subtab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      simrsHistoryState.subTab = btn.dataset.historySubtab;
+      renderDrawerDom();
+    });
+  });
+
+  container.querySelector('#btn-drawer-refresh-history')?.addEventListener('click', () => {
+    loadDrawerSimrsHistory(true);
   });
 
   // Salin WhatsApp Resume
@@ -1069,13 +1376,14 @@ function bindDrawerEvents(container) {
     const executeSave = async (showFeedback = false) => {
       updateAutosaveBadge('saving');
       try {
+        const { _simrsHistory, ...persistableRecord } = r;
         await saveBedPatientDetailsDb(
           ward ? ward.id : '',
           r.bedCode,
           ward ? ward.name : '',
           r.classLabel || r.bedClass,
           r.status,
-          r,
+          persistableRecord,
           appState.currentNip || 'user',
           appState.currentRole || 'nurse_ward'
         );
@@ -1100,6 +1408,121 @@ function bindDrawerEvents(container) {
       if (autosaveTimer) clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => executeSave(false), delay);
     };
+
+    // Lookup Identitas Pasien dari SIMRS/BDRS di Tab 1 Drawer
+    const drawerNormInp = contentPanel?.querySelector('input[data-drawer-field="norm"]');
+    const drawerBdrsBtn = contentPanel?.querySelector('#btn-drawer-lookup-bdrs');
+    const drawerBdrsStatus = contentPanel?.querySelector('#drawer-bdrs-status');
+
+    const setDrawerBdrsStatus = (type, htmlText) => {
+      if (!drawerBdrsStatus) return;
+      if (!htmlText) {
+        drawerBdrsStatus.className = 'hidden sm:col-span-2 md:col-span-3 rounded-lg border px-3 py-2 text-[11px] font-medium';
+        drawerBdrsStatus.textContent = '';
+        return;
+      }
+      const styles = {
+        loading: 'bg-blue-50 border-blue-200 text-blue-800',
+        success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        warn: 'bg-amber-50 border-amber-200 text-amber-900',
+        error: 'bg-rose-50 border-rose-200 text-rose-900'
+      };
+      drawerBdrsStatus.className = `sm:col-span-2 md:col-span-3 rounded-lg border px-3 py-2 text-[11px] font-medium ${styles[type] || styles.loading}`;
+      drawerBdrsStatus.innerHTML = htmlText;
+    };
+
+    const runDrawerBdrsLookup = async () => {
+      const rawNorm = drawerNormInp?.value.trim() || '';
+      if (!rawNorm) {
+        showToast('Masukkan No. RM terlebih dahulu untuk menarik data SIMRS.', 'warn');
+        drawerNormInp?.focus();
+        return;
+      }
+
+      if (drawerBdrsBtn) {
+        drawerBdrsBtn.disabled = true;
+        drawerBdrsBtn.textContent = '...';
+      }
+      setDrawerBdrsStatus('loading', 'Menarik data identitas pasien dari server SIMRS/BDRS RSUD...');
+
+      try {
+        const res = await lookupPatientByNorm(rawNorm, { includeHistory: true });
+        if (res.found && res.data) {
+          const p = res.data;
+          r.norm = p.norm || rawNorm;
+          if (p.name) r.name = p.name;
+          if (p.nik) r.nik = p.nik;
+          if (p.tglLahir) r.tglLahir = p.tglLahir;
+          if (p.age) r.age = p.age;
+          if (p.jk) r.jk = p.jk;
+          if (p.noTelp) r.noTelp = p.noTelp;
+          if (p.golDarah) r.golDarah = p.golDarah;
+          if (p.alamatLengkap) r.alamat = p.alamatLengkap;
+          if (p.kota) r.kota = p.kota;
+          if (p.pembiayaan) r.pembiayaan = p.pembiayaan;
+          if (p.dpjp) r.dpjp = p.dpjp;
+          if (p.tglMrs && !r.tglMrs) {
+            r.tglMrs = p.tglMrs;
+            const calcLama = calculateLengthOfStay(p.tglMrs, r.status, r.lama);
+            if (calcLama) r.lama = calcLama;
+          }
+          if (p.jamMrs && (!r.jam || r.jam === '00:00:00')) r.jam = p.jamMrs;
+          if (p.history) {
+            r._simrsHistory = p.history;
+            simrsHistoryState = {
+              norm: p.norm || rawNorm.replace(/\D/g, ''),
+              loading: false,
+              error: '',
+              data: p.history,
+              subTab: (p.history.rawat_inap?.length || 0) > 0 ? 'ri' : ((p.history.igd?.length || 0) > 0 ? 'igd' : 'rj')
+            };
+          }
+          if (r.status === 'Tersedia' && r.name) r.status = 'Terisi';
+
+          const setFieldVal = (fieldName, value) => {
+            const el = contentPanel?.querySelector(`[data-drawer-field="${fieldName}"]`);
+            if (el && value !== undefined && value !== null) el.value = value;
+          };
+          setFieldVal('norm', r.norm);
+          setFieldVal('name', r.name);
+          setFieldVal('nik', r.nik);
+          setFieldVal('tglLahir', r.tglLahir);
+          setFieldVal('age', r.age);
+          setFieldVal('jk', r.jk);
+          setFieldVal('noTelp', r.noTelp);
+          setFieldVal('golDarah', r.golDarah);
+          setFieldVal('alamat', r.alamat);
+
+          syncHeaderTitle();
+          const summary = formatPatientVerificationLine(p);
+          const histCountNote = p.history?.summary
+            ? ` • Riwayat SIMRS: RI ${p.history.summary.total_ri}, IGD ${p.history.summary.total_igd}, RJ ${p.history.summary.total_rj}, PM ${p.history.summary.total_pm}`
+            : '';
+          setDrawerBdrsStatus(
+            'success',
+            `<strong>SIMRS Terverifikasi:</strong> ${escapeHtml(p.name)}${summary ? ` &bull; ${escapeHtml(summary)}` : ''}${escapeHtml(histCountNote)}`
+          );
+          showToast(`Identitas & riwayat ${p.name} berhasil ditarik dari SIMRS.`, 'success');
+          await executeSave(false);
+        } else {
+          setDrawerBdrsStatus(res.offline ? 'error' : 'warn', escapeHtml(res.message || 'Data pasien tidak ditemukan.'));
+          showToast(res.message || 'Data pasien tidak ditemukan di SIMRS.', res.offline ? 'error' : 'warn');
+        }
+      } finally {
+        if (drawerBdrsBtn) {
+          drawerBdrsBtn.disabled = false;
+          drawerBdrsBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><span>SIMRS</span>`;
+        }
+      }
+    };
+
+    drawerBdrsBtn?.addEventListener('click', runDrawerBdrsLookup);
+    drawerNormInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runDrawerBdrsLookup();
+      }
+    });
 
     // Auto-hitung Usia saat Tanggal Lahir diisi atau di-paste
     const tglLahirInput = contentPanel?.querySelector('input[data-drawer-field="tglLahir"]');

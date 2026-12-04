@@ -3,6 +3,7 @@ import { showToast } from '../ui/toast.js';
 import { escapeHtml } from '../ui/sanitize.js';
 import { fetchTindakanFromDb, updateTindakanStatusDb, createTindakanDb } from '../supabaseClient.js';
 import { annotateActiveModalTitle, clearModalAnnotations, mountAllLotties } from '../ui/visualEffects.js';
+import { lookupPatientByNorm, formatPatientVerificationLine } from '../services/bdrsApi.js';
 
 export let tindakanDataList = [];
 export let isTindakanLoading = false;
@@ -230,7 +231,9 @@ export function renderTindakanTable(rows) {
       <td class="py-3 px-4 whitespace-nowrap">
         <div class="flex items-center gap-2">
           <span class="font-extrabold text-slate-900 leading-tight whitespace-nowrap">${escapeHtml(nama)}</span>
-          <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[10px] font-bold whitespace-nowrap">RM: ${escapeHtml(norm)}</span>
+          <button type="button" onclick="openPatientHistoryByNorm('${escapeHtml(norm)}')"
+            class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-700 hover:text-white border border-blue-200 text-blue-800 font-mono text-[10px] font-bold whitespace-nowrap transition cursor-pointer"
+            title="Klik No. RM untuk melihat semua data & history SIMRS">RM: ${escapeHtml(norm)}</button>
         </div>
         ${row.kelas_pembiayaan ? `<span class="text-[10px] text-slate-400 font-medium block whitespace-nowrap">${escapeHtml(row.kelas_pembiayaan)}</span>` : ''}
       </td>
@@ -341,7 +344,72 @@ export function openModalTambahTindakan() {
 
 export function closeModalTambahTindakan() {
   document.getElementById('modal-tambah-tindakan')?.classList.add('hidden');
+  const infoEl = document.getElementById('tb-bdrs-info');
+  if (infoEl) {
+    infoEl.classList.add('hidden');
+    infoEl.textContent = '';
+  }
   clearModalAnnotations();
+}
+
+export async function lookupCathlabPatientByNorm() {
+  const normInput = document.getElementById('tb-norm');
+  const namaInput = document.getElementById('tb-nama');
+  const btn = document.getElementById('tb-btn-lookup-bdrs');
+  const infoEl = document.getElementById('tb-bdrs-info');
+  const rawNorm = normInput?.value.trim() || '';
+
+  if (!rawNorm) {
+    showToast('Masukkan No. RM pasien terlebih dahulu.', 'warn');
+    normInput?.focus();
+    return;
+  }
+
+  const showInfo = (styleClass, html) => {
+    if (!infoEl) return;
+    infoEl.className = `rounded-lg border px-3 py-2 text-[11px] font-medium ${styleClass}`;
+    infoEl.innerHTML = html;
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '...';
+  }
+  showInfo('bg-blue-50 border-blue-200 text-blue-800', 'Mencari data pasien dari SIMRS/BDRS RSUD...');
+
+  try {
+    const res = await lookupPatientByNorm(rawNorm, { includeHistory: true });
+    if (res.found && res.data) {
+      const p = res.data;
+      if (normInput) normInput.value = p.norm || rawNorm;
+      if (namaInput && p.name) namaInput.value = p.name;
+
+      const ruangSel = document.getElementById('tb-ruangan');
+      if (ruangSel && p.ruangTerakhir) {
+        const targetUpper = p.ruangTerakhir.toUpperCase();
+        const matchedOpt = Array.from(ruangSel.options).find(o => targetUpper.includes(o.value.toUpperCase()) || o.value.toUpperCase().includes(targetUpper));
+        if (matchedOpt) ruangSel.value = matchedOpt.value;
+      }
+
+      const summary = formatPatientVerificationLine(p);
+      showInfo(
+        'bg-emerald-50 border-emerald-200 text-emerald-900',
+        `<strong>SIMRS Terverifikasi:</strong> ${escapeHtml(p.name)}${summary ? ` &bull; ${escapeHtml(summary)}` : ''}`
+      );
+      showToast(`Data pasien ${p.name} berhasil ditarik dari SIMRS.`, 'success');
+    } else {
+      showInfo(
+        res.offline ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900',
+        escapeHtml(res.message || 'Data pasien tidak ditemukan.')
+      );
+      showToast(res.message || 'Data pasien tidak ditemukan di SIMRS.', res.offline ? 'error' : 'warn');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'SIMRS';
+    }
+  }
 }
 
 export async function submitTambahTindakan(e) {

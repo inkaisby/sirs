@@ -67,6 +67,7 @@ import {
   openPatientDrawer,
   closePatientDrawer
 } from './modules/wards.js';
+import { syncWardsFromSimrs, updateDashboardKpis } from './modules/wards/wardSummary.js';
 
 import {
   loadTindakanData,
@@ -77,10 +78,11 @@ import {
   openModalTambahTindakan,
   closeModalTambahTindakan,
   submitTambahTindakan,
-  exportTindakanCsv
+  exportTindakanCsv,
+  lookupCathlabPatientByNorm
 } from './modules/cathlab.js';
 
-import { renderIgdQueue } from './modules/igd.js';
+import { renderIgdQueue, loadIgdQueueFromSimrs, switchIgdViewMode } from './modules/igd.js';
 
 import {
   openAccountSettingsModal,
@@ -98,7 +100,33 @@ import {
   initClipboardPasteListener
 } from './modules/account.js';
 
-import { submitSpecialReport } from './modules/reports.js';
+import { submitSpecialReport, lookupReportPatientByNorm } from './modules/reports.js';
+import { SIIRS_BDRS_API } from './services/bdrsApi.js';
+import {
+  initHistoryPasienTab,
+  checkHistorySimrsConnection,
+  searchHistoryPasien,
+  resetHistoryPasienSearch,
+  selectHistoryPasienNorm,
+  refreshActiveHistoryPasien,
+  switchHistoryDetailSubTab,
+  filterHistoryPenunjang,
+  copyHistoryPasienSummary,
+  printHistoryPasien,
+  openPatientHistoryByNorm,
+  openVisitHistoryDetailModal,
+  switchVisitHistoryModalTab,
+  refreshVisitHistoryDetailModal,
+  closeVisitHistoryDetailModal,
+  openSimrsPatientDocument,
+  openSimrsVisitDocument,
+  openSimrsPenunjangDoc,
+  openGatewaySettingsModal,
+  closeGatewaySettingsModal,
+  toggleGatewayTokenVisibility,
+  resetGatewaySettings,
+  saveAndTestGatewaySettings
+} from './modules/patientHistory.js';
 
 import {
   switchMasterSubTab,
@@ -133,6 +161,37 @@ window.closePatientDrawer = closePatientDrawer;
 window.toggleComfortMode = toggleComfortMode;
 window.openBriefingPlayer = openBriefingPlayer;
 window.submitSpecialReport = submitSpecialReport;
+window.lookupReportPatientByNorm = lookupReportPatientByNorm;
+window.lookupCathlabPatientByNorm = lookupCathlabPatientByNorm;
+window.SIIRS_API = SIIRS_BDRS_API;
+
+// History Pasien SIMRS
+window.initHistoryPasienTab = initHistoryPasienTab;
+window.checkHistorySimrsConnection = checkHistorySimrsConnection;
+window.searchHistoryPasien = searchHistoryPasien;
+window.resetHistoryPasienSearch = resetHistoryPasienSearch;
+window.selectHistoryPasienNorm = selectHistoryPasienNorm;
+window.refreshActiveHistoryPasien = refreshActiveHistoryPasien;
+window.switchHistoryDetailSubTab = switchHistoryDetailSubTab;
+window.filterHistoryPenunjang = filterHistoryPenunjang;
+window.copyHistoryPasienSummary = copyHistoryPasienSummary;
+window.printHistoryPasien = printHistoryPasien;
+window.openPatientHistoryByNorm = openPatientHistoryByNorm;
+window.openVisitHistoryDetailModal = openVisitHistoryDetailModal;
+window.switchVisitHistoryModalTab = switchVisitHistoryModalTab;
+window.refreshVisitHistoryDetailModal = refreshVisitHistoryDetailModal;
+window.closeVisitHistoryDetailModal = closeVisitHistoryDetailModal;
+window.openSimrsPatientDocument = openSimrsPatientDocument;
+window.openSimrsVisitDocument = openSimrsVisitDocument;
+window.openSimrsPenunjangDoc = openSimrsPenunjangDoc;
+window.openGatewaySettingsModal = openGatewaySettingsModal;
+window.closeGatewaySettingsModal = closeGatewaySettingsModal;
+window.toggleGatewayTokenVisibility = toggleGatewayTokenVisibility;
+window.resetGatewaySettings = resetGatewaySettings;
+window.saveAndTestGatewaySettings = saveAndTestGatewaySettings;
+window.syncWardsFromSimrs = syncWardsFromSimrs;
+window.loadIgdQueueFromSimrs = loadIgdQueueFromSimrs;
+window.switchIgdViewMode = switchIgdViewMode;
 window.togglePasswordVisibility = togglePasswordVisibility;
 window.checkDbConnection = checkDbConnection;
 window.updateDbBadges = updateDbBadges;
@@ -214,8 +273,12 @@ async function initApp() {
   // 4. Render awal komponen tabel dan denah sesuai peran aktif
   initWardSelector();
   updateSidebarRoleFocus(appState.currentRole);
+  updateDashboardKpis();
   renderWardTable();
   renderIgdQueue();
+  // Sinkronisasi latar belakang data bed & IGD live dari SIMRS jika gateway lokal aktif
+  syncWardsFromSimrs(false).catch(() => {});
+  loadIgdQueueFromSimrs(false).catch(() => {});
   const meta = getRoleMeta(appState.currentRole);
   const initialWard = existingSession?.activeWard || (meta.allowedWard !== 'ALL' && meta.allowedWard !== 'NONE' ? meta.allowedWard : 'DAHLIA');
   renderBedBoard(initialWard);

@@ -202,6 +202,15 @@ export function annotateActiveModuleTitle(tabName, context = {}) {
           padding: [1, 3],
           duration: 650
         });
+      } else if (tabName === 'history') {
+        specs.push({
+          el: 'rn-title-history',
+          type: 'underline',
+          color: '#38bdf8',
+          strokeWidth: 2.6,
+          padding: [1, 3],
+          duration: 600
+        });
       } else if (tabName === 'master') {
         specs.push({
           el: 'rn-title-master',

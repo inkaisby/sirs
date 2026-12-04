@@ -87,8 +87,9 @@ export function renderSidebarWards(onSelectWard) {
     return;
   } else {
     // Admin Yanmed / Public Display: Menampilkan seluruh 22 ruangan
-    if (headingEl) headingEl.textContent = '22 Ruang Rawat Inap';
-    if (countEl) countEl.textContent = '384 Bed';
+    const totalBeds = WARDS_DATA.reduce((sum, w) => sum + Number(w.total || 0), 0);
+    if (headingEl) headingEl.textContent = `${WARDS_DATA.length} Ruang Rawat Inap`;
+    if (countEl) countEl.textContent = `${totalBeds} Bed`;
     if (filterWrapper) filterWrapper.classList.remove('hidden');
     wardsToShow = WARDS_DATA.filter(w => w.name.toLowerCase().includes(q) || w.id.toLowerCase().includes(q));
   }
@@ -139,6 +140,10 @@ export function updateSidebarRoleFocus(role) {
       btn.classList.toggle('hidden', role !== 'admin_yanmed');
       return;
     }
+    if (tab === 'history') {
+      btn.classList.toggle('hidden', role === 'public_display' || role === 'new_account');
+      return;
+    }
     if (role === 'cathlab') {
       btn.classList.toggle('hidden', tab !== 'cathlab' && tab !== 'dashboard');
     } else if (role === 'igd_admission') {
@@ -155,6 +160,10 @@ export function updateSidebarRoleFocus(role) {
     const tab = btn.dataset.tab;
     if (tab === 'master') {
       btn.classList.toggle('hidden', role !== 'admin_yanmed');
+      return;
+    }
+    if (tab === 'history') {
+      btn.classList.toggle('hidden', role === 'public_display' || role === 'new_account');
       return;
     }
     if (role === 'cathlab') {
@@ -210,24 +219,29 @@ export function updateWardHud(wardId) {
 export function switchTab(tabName) {
   appState.currentTab = tabName;
   updateSessionData({ activeTab: tabName });
-  ['dashboard', 'cathlab', 'igd', 'wards', 'reports', 'master'].forEach(t => {
+  ['dashboard', 'cathlab', 'igd', 'wards', 'reports', 'history', 'master'].forEach(t => {
     document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tabName);
   });
 
-  // Update style tab horizontal
   document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+    const wasHidden = btn.classList.contains('hidden');
     const active = btn.dataset.tab === tabName;
     btn.className = active
       ? 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white whitespace-nowrap transition inline-flex items-center gap-1.5'
       : 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition inline-flex items-center gap-1.5';
+    if (wasHidden) btn.classList.add('hidden');
   });
 
-  // Update style sidebar menu item
   document.querySelectorAll('[data-sidebar-tab]').forEach(btn => {
-    const active = btn.dataset.sidebarTab === tabName;
+    const wasHidden = btn.classList.contains('hidden');
+    const tab = btn.dataset.sidebarTab;
+    const hasBadge = tab === 'master' || tab === 'history';
+    const layoutCls = hasBadge ? 'justify-between' : 'gap-3';
+    const active = tab === tabName;
     btn.className = active
-      ? 'sidebar-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-blue-700 bg-blue-50 font-bold border border-blue-200 transition'
-      : 'sidebar-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold transition';
+      ? `sidebar-nav-item w-full flex items-center ${layoutCls} px-2.5 py-2 rounded-xl text-blue-700 bg-blue-50 font-bold border border-blue-200 transition cursor-pointer`
+      : `sidebar-nav-item w-full flex items-center ${layoutCls} px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold transition cursor-pointer`;
+    if (wasHidden) btn.classList.add('hidden');
   });
 
   if (tabName === 'cathlab') {
@@ -238,6 +252,16 @@ export function switchTab(tabName) {
   } else if (tabName === 'wards') {
     const currentWard = document.getElementById('ward-selector')?.value || 'DAHLIA';
     updateWardHud(currentWard);
+  } else if (tabName === 'igd') {
+    if (typeof window.loadIgdQueueFromSimrs === 'function') {
+      window.loadIgdQueueFromSimrs(false);
+    }
+    syncModuleVisuals('igd');
+  } else if (tabName === 'history') {
+    if (typeof window.initHistoryPasienTab === 'function') {
+      window.initHistoryPasienTab();
+    }
+    syncModuleVisuals('history');
   } else if (tabName === 'master') {
     if (typeof window.loadMasterData === 'function') {
       window.loadMasterData();
@@ -248,6 +272,7 @@ export function switchTab(tabName) {
   }
 
   renderSidebarWards();
+  if (window.innerWidth < 768) toggleSidebarMobile(false);
 }
 
 export function toggleComfortMode() {

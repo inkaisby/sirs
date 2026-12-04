@@ -10,6 +10,8 @@ import {
   calculateTableMinWidth
 } from '../schemas/wardTableSchemas.js';
 import { openPhonebookModal } from '../phonebookModal.js';
+import { lookupPatientByNorm, formatPatientVerificationLine } from '../../../services/bdrsApi.js';
+import { escapeHtml } from '../../../ui/sanitize.js';
 
 /**
  * Mengambil daftar seluruh ruangan dari Master Ruangan
@@ -596,9 +598,15 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
                   <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
                     2. No. RM <span class="text-rose-500">*</span>
                   </label>
-                  <button type="button" id="btn-generate-rm" class="text-[10px] text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer" title="Buat No. RM acak">+ Auto RM</button>
+                  <button type="button" id="btn-generate-rm" class="text-[10px] text-slate-500 hover:text-blue-700 font-bold hover:underline cursor-pointer" title="Buat No. RM acak">+ Auto RM</button>
                 </div>
-                <input type="text" id="modal-inp-norm" placeholder="Contoh: 01-24-89" class="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-blue-900 transition outline-none" />
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="modal-inp-norm" placeholder="Contoh: 919759" class="min-w-0 flex-1 px-3 py-2 text-xs font-mono font-bold rounded-lg border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-blue-900 transition outline-none" />
+                  <button type="button" id="btn-modal-lookup-bdrs" class="shrink-0 px-2.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] transition cursor-pointer flex items-center gap-1" title="Cari data pasien dari SIMRS/BDRS RSUD">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>SIMRS</span>
+                  </button>
+                </div>
               </div>
 
               <!-- 15. Status Keterisian Bed -->
@@ -620,6 +628,9 @@ export function openAddPatientModal(ward, preselectedBedCode = null, canEdit = t
                 </label>
                 <input type="text" id="modal-inp-name" placeholder="Nama lengkap sesuai identitas KTP/BPJS..." class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-slate-900 transition outline-none" />
               </div>
+
+              <!-- Strip Verifikasi Identitas SIMRS/BDRS -->
+              <div id="modal-bdrs-status" class="hidden sm:col-span-2 lg:col-span-4 rounded-lg border px-3 py-2 text-[11px] font-medium"></div>
 
               <!-- Tanggal Lahir (Bisa Paste, Otomatis Mengisi Usia) -->
               <div>
@@ -892,9 +903,106 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
     showToast(`No. RM dibuat otomatis: ${generated}`, 'info');
   });
 
+  // Lookup Data Pasien dari SIMRS/BDRS berdasarkan No. RM
+  let fetchedBdrsMeta = null;
+  const bdrsStatusEl = form.querySelector('#modal-bdrs-status');
+  const bdrsLookupBtn = form.querySelector('#btn-modal-lookup-bdrs');
+  const modalNormInput = form.querySelector('#modal-inp-norm');
+
+  const setModalBdrsStatus = (type, message) => {
+    if (!bdrsStatusEl) return;
+    if (!message) {
+      bdrsStatusEl.className = 'hidden sm:col-span-2 lg:col-span-4 rounded-lg border px-3 py-2 text-[11px] font-medium';
+      bdrsStatusEl.textContent = '';
+      return;
+    }
+    const styles = {
+      loading: 'bg-blue-50 border-blue-200 text-blue-800',
+      success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+      warn: 'bg-amber-50 border-amber-200 text-amber-900',
+      error: 'bg-rose-50 border-rose-200 text-rose-900'
+    };
+    bdrsStatusEl.className = `sm:col-span-2 lg:col-span-4 rounded-lg border px-3 py-2 text-[11px] font-medium ${styles[type] || styles.loading}`;
+    bdrsStatusEl.innerHTML = message;
+  };
+
+  const runModalBdrsLookup = async () => {
+    const rawNorm = modalNormInput?.value.trim() || '';
+    if (!rawNorm) {
+      showToast('Ketik No. RM terlebih dahulu untuk mencari di SIMRS.', 'warn');
+      modalNormInput?.focus();
+      return;
+    }
+
+    if (bdrsLookupBtn) {
+      bdrsLookupBtn.disabled = true;
+      bdrsLookupBtn.textContent = '...';
+    }
+    setModalBdrsStatus('loading', 'Mencari data pasien pada server SIMRS/BDRS RSUD...');
+
+    try {
+      const res = await lookupPatientByNorm(rawNorm, { includeHistory: true });
+      if (res.found && res.data) {
+        const p = res.data;
+        fetchedBdrsMeta = p;
+        if (modalNormInput) modalNormInput.value = p.norm || rawNorm;
+        const nameEl = form.querySelector('#modal-inp-name');
+        if (nameEl && p.name) nameEl.value = p.name;
+        if (tglLahirInp && p.tglLahir) {
+          tglLahirInp.value = p.tglLahir;
+          syncAgeFromTglLahir(p.tglLahir);
+        }
+        if (ageInp && p.age) ageInp.value = p.age;
+        const jkEl = form.querySelector('#modal-inp-jk');
+        if (jkEl && p.jk) jkEl.value = p.jk;
+
+        const pembEl = form.querySelector('#modal-inp-pembiayaan');
+        if (pembEl && p.pembiayaan) {
+          const optExists = Array.from(pembEl.options).some(o => o.value === p.pembiayaan);
+          if (optExists) pembEl.value = p.pembiayaan;
+        }
+        const mrsEl = form.querySelector('#modal-inp-tgl-mrs');
+        const lamaEl = form.querySelector('#modal-inp-lama');
+        if (mrsEl && p.tglMrs) {
+          mrsEl.value = p.tglMrs;
+          const calcLama = calculateLengthOfStay(p.tglMrs, form.querySelector('#modal-inp-status')?.value || 'Terisi', '');
+          if (lamaEl && calcLama) lamaEl.value = calcLama;
+        }
+        const jamEl = form.querySelector('#modal-inp-jam');
+        if (jamEl && p.jamMrs) jamEl.value = p.jamMrs;
+
+        const summary = formatPatientVerificationLine(p);
+        setModalBdrsStatus(
+          'success',
+          `<strong>SIMRS Terverifikasi:</strong> ${escapeHtml(p.name)}${summary ? ` &bull; ${escapeHtml(summary)}` : ''}`
+        );
+        showToast(`Data pasien ${p.name} ditarik lengkap dari SIMRS.`, 'success');
+      } else {
+        fetchedBdrsMeta = null;
+        setModalBdrsStatus(res.offline ? 'error' : 'warn', escapeHtml(res.message || 'Data pasien tidak ditemukan.'));
+        showToast(res.message || 'Data pasien tidak ditemukan di SIMRS.', res.offline ? 'error' : 'warn');
+      }
+    } finally {
+      if (bdrsLookupBtn) {
+        bdrsLookupBtn.disabled = false;
+        bdrsLookupBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><span>SIMRS</span>`;
+      }
+    }
+  };
+
+  bdrsLookupBtn?.addEventListener('click', runModalBdrsLookup);
+  modalNormInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runModalBdrsLookup();
+    }
+  });
+
   // Tombol Reset Form
   modal.querySelector('#btn-modal-reset')?.addEventListener('click', () => {
     form.reset();
+    fetchedBdrsMeta = null;
+    setModalBdrsStatus('', '');
     form.querySelector('#modal-inp-tgl-mrs').value = getTodayDateStr();
     form.querySelector('#modal-inp-lama').value = '1 Hari';
     form.querySelector('#modal-inp-dari').value = 'IGD P1';
@@ -945,6 +1053,15 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
     r.tglLahir = form.querySelector('#modal-inp-tgl-lahir')?.value.trim() || '';
     r.age = form.querySelector('#modal-inp-age')?.value.trim() || '—';
     r.jk = form.querySelector('#modal-inp-jk')?.value || 'Laki-laki';
+    if (fetchedBdrsMeta && (!fetchedBdrsMeta.norm || fetchedBdrsMeta.norm === norm.replace(/\D/g, ''))) {
+      if (fetchedBdrsMeta.nik) r.nik = fetchedBdrsMeta.nik;
+      if (fetchedBdrsMeta.noTelp) r.noTelp = fetchedBdrsMeta.noTelp;
+      if (fetchedBdrsMeta.golDarah) r.golDarah = fetchedBdrsMeta.golDarah;
+      if (fetchedBdrsMeta.alamatLengkap) r.alamat = fetchedBdrsMeta.alamatLengkap;
+      if (fetchedBdrsMeta.kota) r.kota = fetchedBdrsMeta.kota;
+      if (fetchedBdrsMeta.dpjp) r.dpjp = fetchedBdrsMeta.dpjp;
+      if (fetchedBdrsMeta.history) r._simrsHistory = fetchedBdrsMeta.history;
+    }
     r.diag = diag || 'Observasi Medis Lanjutan';
     r.tglMrs = form.querySelector('#modal-inp-tgl-mrs')?.value.trim() || getTodayDateStr();
     r.lama = form.querySelector('#modal-inp-lama')?.value.trim() || '1 Hari';
@@ -967,9 +1084,12 @@ function bindAddPatientModalEvents(modal, ward, initialBedCode) {
 
     const conn = getConnectionState();
     if (conn.isConnected) {
+      const { _simrsHistory, ...persistableRecord } = r;
       await updateBedStatusDb(r.bedCode, 'occupied', appState.currentNip, appState.currentRole, {
+        ...persistableRecord,
         bed_code: r.bedCode,
         ward: ward.id,
+        ward_name: ward.name,
         patient_name: r.name,
         diagnosis: r.diag,
         norm: r.norm,

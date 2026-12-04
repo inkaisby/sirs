@@ -4,8 +4,9 @@
   "description": "Sistem Informasi Integrasi Rumah Sakit - RSUD Dr. M. Soewandhie Surabaya",
   "scripts": {
     "bundle": "node build-bundle.js",
-    "dev": "python -m http.server 3300",
-    "start": "python -m http.server 3300",
+    "dev": "node --max-http-header-size=262144 server.js",
+    "start": "node --max-http-header-size=262144 server.js",
+    "api-bridge": "node --max-http-header-size=262144 server.js",
     "serve": "npx serve . -l 3300"
   },
   "keywords": [

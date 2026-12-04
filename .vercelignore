@@ -2,6 +2,10 @@ src/
 sql/
 docs/
 *.bat
+.env
+.env.*
+server.js
+build-bundle.js
 CONTEXT_SIIRS.md
 README.md
 node_modules/

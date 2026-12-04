@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https: wss:;" />
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https: wss: http://localhost:3300 http://127.0.0.1:3300;" />
   <title>SIIRS - Sistem Informasi Integrasi Rumah Sakit | RSUD Dr. M. Soewandhie</title>
   <meta name="description"
     content="Portal operasional RSUD Dr. M. Soewandhie Surabaya untuk pemantauan keterisian 384 tempat tidur di 22 bangsal rawat inap, antrean IGD Pro MRS, jadwal tindakan Cathlab, dan pelaporan pelayanan medik." />
@@ -892,6 +892,20 @@
               </svg>
               <span class="sidebar-text-group truncate">Laporan Kematian &amp; PP</span>
             </button>
+            <button id="sidebar-btn-history" onclick="switchTab('history')" data-sidebar-tab="history"
+              class="sidebar-nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              title="History Pasien SIMRS berdasarkan No. RM">
+              <div class="flex items-center gap-3 truncate">
+                <svg class="w-4 h-4 shrink-0 text-sky-600" fill="none" stroke="currentColor" stroke-width="2"
+                  viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="sidebar-text-group truncate">History Pasien</span>
+              </div>
+              <span
+                class="sidebar-text-group text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">SIMRS</span>
+            </button>
             <button id="sidebar-btn-master" onclick="switchTab('master')" data-sidebar-tab="master"
               class="sidebar-nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               title="Manajemen Data Master Rumah Sakit">
@@ -1092,6 +1106,11 @@
             class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
             Laporan Kematian &amp; PP
           </button>
+          <button id="nav-tab-history" onclick="switchTab('history')" data-tab="history"
+            class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+            <span>History Pasien</span>
+          </button>
           <button id="nav-tab-master" onclick="switchTab('master')" data-tab="master"
             class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer">
             <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2"
@@ -1176,7 +1195,7 @@
                       class="px-2 py-0.5 rounded-md bg-blue-500/25 text-blue-100 border border-blue-400/30 text-[10px] font-extrabold uppercase tracking-wider">
                       Command Center RSUD
                     </span>
-                    <span class="text-[11px] font-semibold text-blue-200/90">22 Bangsal • 384 Bed</span>
+                    <span id="dashboard-ward-count-badge" class="text-[11px] font-semibold text-blue-200/90">22 Bangsal • 384 Bed</span>
                   </div>
                   <h2 class="text-lg sm:text-xl font-black tracking-tight leading-snug">
                     <span id="rn-title-dashboard" class="inline-block">Dashboard Keterisian Tempat Tidur</span>
@@ -1185,13 +1204,19 @@
                     ketersediaan bed secara real-time</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/35 border border-white/15">
-                <span class="siirs-lottie-slot inline-flex items-center justify-center w-7 h-7 shrink-0"
-                  data-lottie="medicalPulse" aria-hidden="true"></span>
-                <div class="text-xs leading-tight">
-                  <span class="block font-extrabold text-white">Telemetri Live</span>
-                  <span class="text-[10px] text-sky-200">Sinkronisasi Aktif</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/35 border border-white/15">
+                  <span class="siirs-lottie-slot inline-flex items-center justify-center w-7 h-7 shrink-0"
+                    data-lottie="medicalPulse" aria-hidden="true"></span>
+                  <div class="text-xs leading-tight">
+                    <span class="block font-extrabold text-white">Telemetri Live</span>
+                    <span id="dashboard-simrs-sync-status" class="text-[10px] text-sky-200">Menunggu sinkronisasi...</span>
+                  </div>
                 </div>
+                <button type="button" id="btn-sync-simrs-beds" onclick="syncWardsFromSimrs(true)"
+                  class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition cursor-pointer">
+                  Sinkron SIMRS
+                </button>
               </div>
             </div>
           </div>
@@ -1291,12 +1316,19 @@
                     inap</p>
                 </div>
               </div>
-              <span
-                class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/35 text-amber-100 text-xs font-bold">
-                IGD: 19/25 Bed Terisi • 13 Pra Admisi • 6 Pra Rujukan
-              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="igd-live-bed-badge"
+                  class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/35 text-amber-100 text-xs font-bold">
+                  IGD: Memuat data SIMRS...
+                </span>
+                <button type="button" id="btn-sync-simrs-igd" onclick="loadIgdQueueFromSimrs(true)"
+                  class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition cursor-pointer">
+                  Segarkan SIMRS
+                </button>
+              </div>
             </div>
           </div>
+          <div id="igd-mode-toolbar" class="hidden"></div>
           <div id="igd-queue-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5"></div>
         </section>
 
@@ -1582,8 +1614,14 @@
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">No. Rekam Medis (No. RM)</label>
-                <input type="text" id="rep-norm" required placeholder="Contoh: 78-45-12"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="rep-norm" required placeholder="Contoh: 919759"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();lookupReportPatientByNorm();}"
+                    class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold" />
+                  <button type="button" id="rep-btn-lookup-bdrs" onclick="lookupReportPatientByNorm()"
+                    class="shrink-0 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] transition cursor-pointer"
+                    title="Tarik nama pasien dari SIMRS/BDRS">SIMRS</button>
+                </div>
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Asal Ruangan</label>
@@ -1610,6 +1648,7 @@
                 <input type="text" id="rep-dpjp" required placeholder="Nama dokter penanggung jawab"
                   class="w-full px-3 py-2 rounded-xl border border-slate-300" />
               </div>
+              <div id="rep-bdrs-info" class="hidden sm:col-span-2 lg:col-span-3 rounded-lg border px-3 py-2 text-[11px] font-medium"></div>
               <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
                 <button type="submit"
                   class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition">
@@ -1755,6 +1794,119 @@
           </div>
         </section>
 
+        <!-- TAB 6: HISTORY PASIEN SIMRS (PENCARIAN & DETAIL BERDASARKAN NO. RM) -->
+        <section id="tab-history" class="hidden space-y-4 motion-view-enter">
+          <!-- Header Banner -->
+          <div class="bg-slate-900 text-white rounded-2xl border border-slate-800 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span
+                    class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/30 text-[10px] font-extrabold uppercase">
+                    Rekam Medis Terpadu
+                  </span>
+                  <span class="text-xs text-slate-300 font-medium">• SIMRS RSUD Dr. M. Soewandhie</span>
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight leading-tight">
+                  <span id="rn-title-history" class="inline-block">History Pasien &amp; Daftar Riwayat Rekam Medis</span>
+                </h2>
+                <p class="text-xs text-slate-300 max-w-2xl">
+                  Cari berdasarkan No. RM atau nama pasien, lalu klik No. RM untuk menampilkan Data Utama beserta riwayat Rawat Inap, IGD, Rawat Jalan, Penunjang Medis, dan Rujukan.
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <div id="hp-connection-badge"
+                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-[11px] font-bold">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                  <span>Memeriksa SIMRS...</span>
+                </div>
+                <button type="button" onclick="checkHistorySimrsConnection(true)"
+                  class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition cursor-pointer">
+                  Cek Koneksi
+                </button>
+                <button type="button" id="hp-btn-gateway-settings" onclick="openGatewaySettingsModal()"
+                  class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition cursor-pointer"
+                  title="Atur URL Gateway & Token Autentikasi SIMRS">
+                  <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span>Gateway</span>
+                  <span id="hp-gateway-config-dot" class="hidden w-2 h-2 rounded-full bg-sky-400"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Pencarian Pasien -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <form onsubmit="searchHistoryPasien(event)" class="flex flex-wrap items-center gap-2.5">
+              <div class="relative flex-1 min-w-[240px]">
+                <input type="text" id="hp-search-input"
+                  placeholder="Ketik No. RM (mis. 939685 atau 919759) atau Nama Pasien..."
+                  class="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none"
+                  stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <button type="submit" id="hp-search-btn"
+                class="px-4 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer shadow-2xs">
+                Cari SIMRS
+              </button>
+              <button type="button" onclick="resetHistoryPasienSearch()"
+                class="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition cursor-pointer">
+                Reset
+              </button>
+            </form>
+
+            <!-- Akses Cepat Riwayat No. RM Terakhir -->
+            <div id="hp-recent-wrapper" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold text-slate-500">Terakhir dibuka:</span>
+              <div id="hp-recent-chips" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Tabel Daftar Riwayat Rekam Medis (Klik No. RM untuk buka semua data) -->
+          <div id="hp-search-results-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-800">Daftar Riwayat Rekam Medis</span>
+                <span class="text-[11px] text-slate-500">Klik tombol No. RM untuk menampilkan seluruh data pasien</span>
+              </div>
+              <span id="hp-search-count" class="text-[11px] font-bold text-slate-600 tabular-nums">0 hasil</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-600 text-[10px] uppercase tracking-wider">
+                  <tr>
+                    <th class="py-2.5 px-3">No. RM</th>
+                    <th class="py-2.5 px-3">NIK</th>
+                    <th class="py-2.5 px-3">Nama Pasien</th>
+                    <th class="py-2.5 px-3">Usia</th>
+                    <th class="py-2.5 px-2 text-center">L/P</th>
+                    <th class="py-2.5 px-3">Alamat</th>
+                    <th class="py-2.5 px-3">Jenis / Status</th>
+                  </tr>
+                </thead>
+                <tbody id="hp-search-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel Detail Lengkap Pasien Berdasarkan No. RM -->
+          <div id="hp-detail-workspace">
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+              <div class="text-sm font-extrabold text-slate-800">Belum ada pasien yang dipilih</div>
+              <p class="text-xs text-slate-500 max-w-md mx-auto">
+                Cari pasien berdasarkan <strong>No. RM</strong> atau <strong>Nama</strong> pada kotak pencarian di atas, lalu klik <strong>No. RM</strong> pada daftar hasil untuk menampilkan seluruh riwayat medisnya.
+              </p>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -1776,8 +1928,10 @@
           </div>
           <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="dtl-pasien-nama"
               class="inline-block">Nama Pasien</span></h4>
-          <p class="text-xs text-slate-500 font-mono">No. RM: <span id="dtl-pasien-rm"
-              class="font-bold text-slate-700">000000</span> • Asal: <span id="dtl-ruangan"
+          <p class="text-xs text-slate-500 font-mono">No. RM: <button type="button" id="dtl-pasien-rm"
+              onclick="closeDetailTindakan(); openPatientHistoryByNorm(this.textContent);"
+              class="font-bold text-blue-700 hover:underline cursor-pointer"
+              title="Klik No. RM untuk membuka History Pasien SIMRS">000000</button> • Asal: <span id="dtl-ruangan"
               class="font-bold text-slate-700">ICCU</span></p>
         </div>
         <button type="button" onclick="closeDetailTindakan()"
@@ -1895,15 +2049,22 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">No. Rekam Medis (No. RM)</label>
-            <input type="text" id="tb-norm" required placeholder="Contoh: 919759"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold" />
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="tb-norm" required placeholder="Contoh: 919759"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();lookupCathlabPatientByNorm();}"
+                class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold" />
+              <button type="button" id="tb-btn-lookup-bdrs" onclick="lookupCathlabPatientByNorm()"
+                class="shrink-0 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] transition cursor-pointer"
+                title="Tarik nama pasien dari SIMRS/BDRS">SIMRS</button>
+            </div>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama Pasien</label>
             <input type="text" id="tb-nama" required placeholder="Nama lengkap pasien"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
           </div>
         </div>
+        <div id="tb-bdrs-info" class="hidden rounded-lg border px-3 py-2 text-[11px] font-medium"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -2435,6 +2596,80 @@
           <span id="btn-confirm-delete-text">Ya, Hapus Data</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN GATEWAY SIMRS (URL & TOKEN AUTENTIKASI) -->
+  <div id="modal-gateway-settings"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    onclick="if(event.target===this) closeGatewaySettingsModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-6 motion-view-enter">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h4 class="text-base font-extrabold text-slate-900 leading-tight">Pengaturan Gateway SIMRS</h4>
+          <p class="text-xs text-slate-500 mt-0.5">Atur alamat server gateway dan token autentikasi untuk koneksi dari luar LAN RS.</p>
+        </div>
+        <button type="button" onclick="closeGatewaySettingsModal()"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-slate-600">Gateway aktif saat ini:</span>
+        <code id="gw-active-origin" class="font-mono font-bold text-slate-900 truncate">http://127.0.0.1:3300</code>
+      </div>
+
+      <form onsubmit="saveAndTestGatewaySettings(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label for="gw-input-url" class="block font-bold text-slate-700 mb-1">URL Gateway SIMRS (Opsional)</label>
+          <input type="text" id="gw-input-url" autocomplete="off" spellcheck="false"
+            placeholder="https://simrs-gw.rsudsoewandhie.go.id (kosong = default lokal)"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+          <p id="gw-https-warning" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1.5">
+            Halaman ini berjalan di HTTPS. Jika mengarahkan ke server RS selain localhost, alamat gateway wajib memakai <strong>https://</strong>.
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="gw-input-token" class="font-bold text-slate-700">Token Autentikasi Gateway (Opsional)</label>
+            <button type="button" onclick="toggleGatewayTokenVisibility()"
+              class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">
+              <span id="gw-token-toggle-label">Tampilkan</span>
+            </button>
+          </div>
+          <input type="password" id="gw-input-token" autocomplete="off" spellcheck="false"
+            placeholder="Isi sesuai GATEWAY_API_TOKEN pada file .env server RS"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+        </div>
+
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px] text-slate-600 leading-relaxed">
+          <div><strong>Mode Laptop / VPN RS:</strong> Kosongkan kedua kolom, lalu jalankan <code class="font-mono text-slate-800">JALANKAN_SIIRS.bat</code>.</div>
+          <div><strong>Mode Server RS + Tunnel HTTPS:</strong> Isi URL HTTPS server RS dan token yang sama dengan <code class="font-mono text-slate-800">GATEWAY_API_TOKEN</code> di <code class="font-mono text-slate-800">.env</code>.</div>
+        </div>
+
+        <div id="gw-test-status" class="hidden rounded-lg border px-3 py-2 text-xs font-medium"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="resetGatewaySettings()"
+            class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition cursor-pointer">
+            Reset Default
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeGatewaySettingsModal()"
+              class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition cursor-pointer">
+              Tutup
+            </button>
+            <button type="submit" id="gw-btn-save"
+              class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs transition shadow-xs cursor-pointer">
+              Simpan &amp; Uji Koneksi
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
