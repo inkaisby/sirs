@@ -13,8 +13,8 @@ export const COLUMN_DEFINITIONS = {
     label: 'No',
     exportLabel: 'No',
     widthClass: 'w-12 min-w-[48px] max-w-[48px]',
-    thClass: 'sticky left-0 z-40 bg-slate-100 border-r border-slate-200 text-center',
-    tdClass: 'sticky left-0 z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80 text-center font-bold text-slate-500',
+    thClass: 'lg:sticky lg:left-0 lg:z-40 bg-slate-100 border-r border-slate-200 text-center',
+    tdClass: 'lg:sticky lg:left-0 lg:z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80 text-center font-bold text-slate-500',
     type: 'index',
     sortable: true,
     sortKey: 'no'
@@ -24,8 +24,8 @@ export const COLUMN_DEFINITIONS = {
     label: 'No. Kamar',
     exportLabel: 'No. Kamar',
     widthClass: 'w-[130px] min-w-[130px] max-w-[130px]',
-    thClass: 'sticky left-[48px] z-40 bg-slate-100 border-r border-slate-200 text-left',
-    tdClass: 'sticky left-[48px] z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80',
+    thClass: 'lg:sticky lg:left-[48px] lg:z-40 bg-slate-100 border-r border-slate-200 lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] xl:shadow-none text-left',
+    tdClass: 'lg:sticky lg:left-[48px] lg:z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80 lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] xl:shadow-none',
     type: 'bedCode',
     sortable: true,
     sortKey: 'bedCode'
@@ -35,8 +35,8 @@ export const COLUMN_DEFINITIONS = {
     label: 'No. RM',
     exportLabel: 'No. RM',
     widthClass: 'w-[120px] min-w-[120px] max-w-[120px]',
-    thClass: 'sticky left-[178px] z-40 bg-slate-100 border-r border-slate-200 text-center',
-    tdClass: 'sticky left-[178px] z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80 text-center font-mono text-[11px] font-bold text-slate-700',
+    thClass: 'xl:sticky xl:left-[178px] xl:z-40 bg-slate-100 border-r border-slate-200 text-center',
+    tdClass: 'xl:sticky xl:left-[178px] xl:z-20 bg-white group-hover:bg-blue-50 border-r border-slate-200/80 text-center font-mono text-[11px] font-bold text-slate-700',
     type: 'norm',
     sortable: true,
     sortKey: 'norm'
@@ -46,8 +46,8 @@ export const COLUMN_DEFINITIONS = {
     label: 'Nama Pasien',
     exportLabel: 'Nama Pasien',
     widthClass: 'w-[240px] min-w-[240px]',
-    thClass: 'sticky left-[298px] z-40 bg-slate-100 border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)]',
-    tdClass: 'sticky left-[298px] z-20 bg-white group-hover:bg-blue-50 border-r-2 border-slate-300 shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)]',
+    thClass: 'xl:sticky xl:left-[298px] xl:z-40 bg-slate-100 xl:border-r-2 xl:border-slate-300 border-r border-slate-200 xl:shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)]',
+    tdClass: 'xl:sticky xl:left-[298px] xl:z-20 bg-white group-hover:bg-blue-50 xl:border-r-2 xl:border-slate-300 border-r border-slate-200/80 xl:shadow-[4px_0_10px_-2px_rgba(0,0,0,0.12)]',
     type: 'name',
     sortable: true,
     sortKey: 'name'
@@ -406,14 +406,14 @@ export const COLUMN_DEFINITIONS = {
     placeholder: 'Positif / Negatif'
   },
 
-  // Kolom Status & Aksi (Sticky Right)
+  // Kolom Status & Aksi (Sticky Right pada layar desktop lebar)
   status: {
     key: 'status',
     label: 'Status & Aksi',
     exportLabel: 'Status Bed',
     widthClass: 'min-w-[175px] w-[175px]',
-    thClass: 'sticky right-0 z-40 bg-slate-100 border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] text-center',
-    tdClass: 'sticky right-0 z-30 bg-white group-hover:bg-blue-50 border-l border-slate-200 shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] text-center',
+    thClass: 'xl:sticky xl:right-0 xl:z-40 bg-slate-100 border-l border-slate-200 xl:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] text-center',
+    tdClass: 'xl:sticky xl:right-0 xl:z-30 bg-white group-hover:bg-blue-50 border-l border-slate-200 xl:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.06)] text-center',
     type: 'status_actions',
     sortable: true,
     sortKey: 'status'
