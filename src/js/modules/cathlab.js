@@ -2,6 +2,7 @@ import { appState } from '../state.js';
 import { showToast } from '../ui/toast.js';
 import { escapeHtml } from '../ui/sanitize.js';
 import { fetchTindakanFromDb, updateTindakanStatusDb, createTindakanDb } from '../supabaseClient.js';
+import { annotateActiveModalTitle, clearModalAnnotations, mountAllLotties } from '../ui/visualEffects.js';
 
 export let tindakanDataList = [];
 export let isTindakanLoading = false;
@@ -320,21 +321,27 @@ export function openDetailTindakan(id) {
   }
 
   document.getElementById('modal-detail-tindakan')?.classList.remove('hidden');
+  annotateActiveModalTitle('dtl-pasien-nama', '#0891b2');
 }
 
 export function closeDetailTindakan() {
   document.getElementById('modal-detail-tindakan')?.classList.add('hidden');
+  clearModalAnnotations();
 }
 
 export function openModalTambahTindakan() {
   const today = new Date().toISOString().split('T')[0];
   const tglInput = document.getElementById('tb-tanggal');
   if (tglInput) tglInput.value = today;
-  document.getElementById('modal-tambah-tindakan')?.classList.remove('hidden');
+  const modal = document.getElementById('modal-tambah-tindakan');
+  modal?.classList.remove('hidden');
+  if (modal) mountAllLotties(modal);
+  annotateActiveModalTitle('rn-modal-cathlab-tambah', '#0891b2');
 }
 
 export function closeModalTambahTindakan() {
   document.getElementById('modal-tambah-tindakan')?.classList.add('hidden');
+  clearModalAnnotations();
 }
 
 export async function submitTambahTindakan(e) {

@@ -288,6 +288,32 @@
       opacity: 0.75 !important;
       color: #94a3b8 !important;
     }
+
+    /* Vanta.js Ambient Banner, Rough Notation & Lottie Layering */
+    .siirs-vanta-banner {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .siirs-vanta-banner > canvas.vanta-canvas {
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: 0 !important;
+      pointer-events: none !important;
+      border-radius: inherit;
+    }
+    .siirs-vanta-content {
+      position: relative;
+      z-index: 10;
+    }
+    .siirs-vanta-banner svg.rough-annotation {
+      z-index: 15;
+    }
+    .siirs-lottie-slot svg {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900 pb-16 sm:pb-8 transition-colors duration-300 min-h-screen flex flex-col overflow-x-hidden">
@@ -331,10 +357,12 @@
   <!-- ======================================================================= -->
   <!-- PORTAL DEPAN & LOGIN GATEWAY (SEBELUM MASUK KE DASHBOARD SIMRS)          -->
   <!-- ======================================================================= -->
-  <div id="landing-login-gateway" class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-50 via-blue-50/40 to-slate-100">
+  <div id="landing-login-gateway" class="relative overflow-hidden min-h-screen flex flex-col justify-between bg-slate-100">
+    <!-- Vanta.js Ambient Background untuk Portal Depan -->
+    <div id="vanta-portal-bg" class="absolute inset-0 z-0 pointer-events-none opacity-45" aria-hidden="true"></div>
     
     <!-- Top Bar Portal -->
-    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <header class="relative z-10 bg-white/95 border-b border-slate-200">
       <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 shrink-0 flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-1 shadow-2xs">
@@ -381,19 +409,19 @@
     </header>
 
     <!-- Main Hero & Portal Content -->
-    <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-1 flex flex-col justify-center">
+    <main class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex-1 flex flex-col justify-center">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
         
         <!-- Kolom Kiri: Identitas Sistem & Ringkasan Ketersediaan Bed Publik -->
         <div class="lg:col-span-7 space-y-6 motion-view-enter">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/80 border border-blue-200 text-blue-800 text-xs font-bold">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 status-pulse-dot"></span>
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/95 border border-blue-200 text-blue-800 text-xs font-bold shadow-2xs">
+            <span class="siirs-lottie-slot inline-flex items-center justify-center w-5 h-5 shrink-0" data-lottie="medicalPulse" aria-hidden="true"></span>
             SIIRS • Sistem Informasi Integrasi Rumah Sakit
           </div>
 
           <div class="space-y-3">
             <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Portal Manajemen Ruang Inap &amp; Antrean IGD <span class="text-blue-700">Real-Time</span>
+              Portal Manajemen Ruang Inap &amp; Antrean IGD <span id="rn-portal-realtime" class="text-blue-700 inline-block">Real-Time</span>
             </h2>
             <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
               Platform terpusat pemantauan 384 tempat tidur di 22 bangsal rawat inap, koordinasi IGD Pro MRS, dan pelaporan pelayanan medis <strong>RSUD Dr. M. Soewandhie Surabaya</strong> yang terintegrasi dengan database rumah sakit.
@@ -441,11 +469,13 @@
             <!-- Header Kartu & Status Keamanan -->
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-700 flex items-center justify-center shrink-0 shadow-2xs">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-700 flex items-center justify-center shrink-0 shadow-2xs p-1">
+                  <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9" data-lottie="securityShield" aria-hidden="true"></span>
                 </div>
                 <div>
-                  <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">Masuk Sistem Operasional</h3>
+                  <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                    <span id="rn-portal-login" class="inline-block">Masuk Sistem Operasional</span>
+                  </h3>
                 </div>
               </div>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-[10px] font-bold" title="Sesi kriptografis terlindungi">
@@ -527,7 +557,7 @@
     </main>
 
     <!-- Footer Portal -->
-    <footer class="border-t border-slate-200/80 bg-white/70 py-4 px-4 text-center text-xs text-slate-500">
+    <footer class="relative z-10 border-t border-slate-200/80 bg-white/85 py-4 px-4 text-center text-xs text-slate-500">
       &copy; 2026 RSUD Dr. M. Soewandhie Surabaya — Sistem Informasi Manajemen Ruang Inap &amp; Integrasi Pelayanan Medik
     </footer>
   </div>
@@ -538,9 +568,12 @@
   <div id="top-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-4 motion-view-enter">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h4 class="text-base font-extrabold text-slate-900">Login Petugas RSUD</h4>
-          <p class="text-xs text-slate-500">Masuk untuk mengelola data ruang inap &amp; antrean IGD</p>
+        <div class="flex items-center gap-2.5">
+          <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9 rounded-lg bg-blue-50 border border-blue-200/80 p-0.5 shrink-0" data-lottie="securityShield" aria-hidden="true"></span>
+          <div>
+            <h4 class="text-base font-extrabold text-slate-900"><span id="rn-modal-login-title" class="inline-block">Login Petugas RSUD</span></h4>
+            <p class="text-xs text-slate-500">Masuk untuk mengelola data ruang inap &amp; antrean IGD</p>
+          </div>
         </div>
         <button onclick="closeTopLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -830,6 +863,36 @@
 
       <!-- TAB 1: DASHBOARD KETERISIAN -->
       <section id="tab-dashboard" class="space-y-6 motion-view-enter">
+        <!-- Executive Vanta Banner Dashboard -->
+        <div id="vanta-dashboard-banner" class="siirs-vanta-banner bg-soewandhie-navy text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-blue-900/50">
+          <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center p-1 shrink-0">
+                <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="hospitalBed" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-md bg-blue-500/25 text-blue-100 border border-blue-400/30 text-[10px] font-extrabold uppercase tracking-wider">
+                    Command Center RSUD
+                  </span>
+                  <span class="text-[11px] font-semibold text-blue-200/90">22 Bangsal • 384 Bed</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-black tracking-tight leading-snug">
+                  <span id="rn-title-dashboard" class="inline-block">Dashboard Keterisian Tempat Tidur</span>
+                </h2>
+                <p class="text-xs text-blue-200 mt-0.5">Pemantauan okupansi bangsal rawat inap, pra-admisi IGD, dan ketersediaan bed secara real-time</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/35 border border-white/15">
+              <span class="siirs-lottie-slot inline-flex items-center justify-center w-7 h-7 shrink-0" data-lottie="medicalPulse" aria-hidden="true"></span>
+              <div class="text-xs leading-tight">
+                <span class="block font-extrabold text-white">Telemetri Live</span>
+                <span class="text-[10px] text-sky-200">Sinkronisasi Aktif</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Kartu KPI -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
@@ -868,7 +931,9 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Informasi Keterisian Ruang Inap RSUD Dr. M. Soewandhie</h2>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                <span id="rn-title-dashboard-table" class="inline-block">Informasi Keterisian Ruang Inap RSUD Dr. M. Soewandhie</span>
+              </h2>
               <p class="text-xs text-slate-500">Klik nama ruangan untuk mengelola status masing-masing bed secara langsung</p>
             </div>
             <input type="text" id="search-ward-input" oninput="renderWardTable()" placeholder="Cari ruangan (misal: Dahlia, ICU)..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-600" />
@@ -895,14 +960,28 @@
 
       <!-- TAB 2: ANTREAN IGD PRO MRS -->
       <section id="tab-igd" class="hidden space-y-4 motion-view-enter">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">List Antrean Pasien IGD Pro MRS</h2>
-            <p class="text-xs text-slate-500">Pemantauan pasien IGD yang menunggu penempatan ruang rawat inap</p>
+        <div id="vanta-igd-banner" class="siirs-vanta-banner bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm">
+          <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center p-1 shrink-0">
+                <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="emergencyTriage" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/30 text-[10px] font-extrabold uppercase tracking-wider">
+                    Instalasi Gawat Darurat
+                  </span>
+                </div>
+                <h2 class="text-base sm:text-lg font-black tracking-tight text-white">
+                  <span id="rn-title-igd" class="inline-block">List Antrean Pasien IGD Pro MRS</span>
+                </h2>
+                <p class="text-xs text-slate-300 mt-0.5">Pemantauan pasien IGD yang menunggu penempatan ruang rawat inap</p>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/35 text-amber-100 text-xs font-bold">
+              IGD: 19/25 Bed Terisi • 13 Pra Admisi • 6 Pra Rujukan
+            </span>
           </div>
-          <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-            IGD: 19/25 Bed Terisi • 13 Pra Admisi • 6 Pra Rujukan
-          </span>
         </div>
         <div id="igd-queue-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5"></div>
       </section>
@@ -910,24 +989,33 @@
       <!-- TAB 3: DENAH BED RUANGAN -->
       <section id="tab-wards" class="hidden space-y-4 motion-view-enter">
         <!-- Room HUD Banner Khusus Admin Ruangan -->
-        <div id="ward-admin-hud" class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="px-2.5 py-0.5 rounded-full bg-blue-500/30 text-blue-200 border border-blue-400/30 text-[10px] font-extrabold uppercase tracking-wide">
-                Dashboard Admin Ruangan
-              </span>
-              <span id="ward-hud-access-badge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold">
-                Akses Penuh Edit
-              </span>
+        <div id="ward-admin-hud" class="siirs-vanta-banner bg-soewandhie-navy text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-blue-900/40">
+          <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center p-1 shrink-0">
+                <span id="ward-hud-lottie" class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="hospitalBed" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-md bg-blue-500/30 text-blue-100 border border-blue-400/30 text-[10px] font-extrabold uppercase tracking-wide">
+                    Dashboard Admin Ruangan
+                  </span>
+                  <span id="ward-hud-access-badge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold">
+                    Akses Penuh Edit
+                  </span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-black tracking-tight">
+                  <span id="ward-hud-title" class="inline-block">Ruang Rawat Inap DAHLIA</span>
+                </h2>
+                <p id="ward-hud-desc" class="text-xs text-blue-200 mt-0.5">Kapasitas: 28 Bed • Terisi: 22 • Inden: 3 • Tersedia: 3 Bed</p>
+              </div>
             </div>
-            <h2 id="ward-hud-title" class="text-lg sm:text-xl font-black tracking-tight">Ruang Rawat Inap DAHLIA</h2>
-            <p id="ward-hud-desc" class="text-xs text-blue-200 mt-0.5">Kapasitas: 28 Bed • Terisi: 22 • Inden: 3 • Tersedia: 3 Bed</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="openAccountSettingsModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-              <span>Pindah Ruangan</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openAccountSettingsModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                <span>Pindah Ruangan</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -936,45 +1024,52 @@
 
       <!-- TAB KHUSUS: TINDAKAN CATHLAB (INSTALASI KATETERISASI JANTUNG) -->
       <section id="tab-cathlab" class="hidden space-y-6 motion-view-enter">
-        <!-- Cathlab HUD Summary & Actions -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-cyan-100 text-cyan-800 border border-cyan-200">
-                  Unit Kateterisasi Jantung (Cathlab)
-                </span>
-                <span class="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 status-pulse-dot"></span>
-                  Sinkronisasi DB Supabase Terpadu
-                </span>
+        <!-- Cathlab HUD Banner Vanta + Stat Cards -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div id="vanta-cathlab-banner" class="siirs-vanta-banner bg-sky-950 text-white p-5">
+            <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center p-1 shrink-0">
+                  <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="medicalPulse" aria-hidden="true"></span>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 mb-1 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">
+                      Unit Kateterisasi Jantung (Cathlab)
+                    </span>
+                    <span class="flex items-center gap-1 text-[11px] font-semibold text-sky-200">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse-dot"></span>
+                      Sinkronisasi DB Supabase Terpadu
+                    </span>
+                  </div>
+                  <h2 class="text-lg font-extrabold text-white leading-tight">
+                    <span id="rn-title-cathlab" class="inline-block">Layanan Prosedur Invasif &amp; Intervensi Vaskular</span>
+                  </h2>
+                  <p class="text-xs text-sky-200/90 mt-0.5">
+                    Pencatatan klinis, pemantauan radiasi &amp; penjadwalan pasien terintegrasi rekam medis RSUD Dr. M. Soewandhie
+                  </p>
+                </div>
               </div>
-              <h2 class="text-lg font-extrabold text-slate-900 leading-tight">
-                Layanan Prosedur Invasif &amp; Intervensi Vaskular
-              </h2>
-              <p class="text-xs text-slate-500">
-                Pencatatan klinis, pemantauan radiasi &amp; penjadwalan pasien terintegrasi rekam medis RSUD Dr. M. Soewandhie
-              </p>
-            </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="openModalTambahTindakan()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Jadwal Tindakan Baru</span>
-              </button>
-              <button type="button" onclick="loadTindakanData(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5" title="Muat ulang data dari database Supabase">
-                <svg id="sync-tindakan-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                <span>Sinkron Live</span>
-              </button>
-              <button type="button" onclick="exportTindakanCsv()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span>Ekspor CSV</span>
-              </button>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openModalTambahTindakan()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition shadow-sm flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  <span>Jadwal Tindakan Baru</span>
+                </button>
+                <button type="button" onclick="loadTindakanData(true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition flex items-center gap-1.5" title="Muat ulang data dari database Supabase">
+                  <svg id="sync-tindakan-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  <span>Sinkron Live</span>
+                </button>
+                <button type="button" onclick="exportTindakanCsv()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>Ekspor CSV</span>
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- Cathlab Stat Cards -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Prosedur</span>
               <span id="stat-tindakan-total" class="text-2xl font-black text-slate-900 block mt-0.5">0</span>
@@ -1059,9 +1154,7 @@
                 <tr>
                   <td colspan="9" class="py-12 text-center text-slate-400">
                     <div class="flex flex-col items-center justify-center gap-2">
-                      <span class="animate-spin text-cyan-600">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                      </span>
+                      <span class="siirs-lottie-slot inline-flex items-center justify-center w-12 h-12" data-lottie="databaseSync" aria-hidden="true"></span>
                       <span class="text-xs font-semibold">Memuat rekam tindakan dari basis data Supabase...</span>
                     </div>
                   </td>
@@ -1080,11 +1173,35 @@
 
       <!-- TAB 4: LAPORAN KEMATIAN & PP -->
       <section id="tab-reports" class="hidden space-y-4 motion-view-enter">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-          <div class="border-b border-slate-100 pb-3">
-            <h2 class="text-base font-extrabold text-slate-900">Formulir Laporan Kematian &amp; Pulang Paksa (PP)</h2>
-            <p class="text-xs text-slate-500">Input terstandar menggantikan pencatatan manual pada tab LAPORAN KEMATIAN &amp; LAPORAN PP</p>
+        <div id="vanta-reports-banner" class="siirs-vanta-banner bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm">
+          <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center p-1 shrink-0">
+                <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="documentReport" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/30 text-[10px] font-extrabold uppercase tracking-wider">
+                    Pelaporan Pelayanan Medik
+                  </span>
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold text-white">
+                  <span id="rn-title-reports" class="inline-block">Formulir Laporan Kematian &amp; Pulang Paksa (PP)</span>
+                </h2>
+                <p class="text-xs text-slate-300 mt-0.5">Input terstandar menggantikan pencatatan manual pada tab LAPORAN KEMATIAN &amp; LAPORAN PP</p>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div id="report-submit-feedback" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center gap-3 motion-view-enter">
+          <span id="report-submit-lottie" class="siirs-lottie-slot inline-flex items-center justify-center w-8 h-8 shrink-0" aria-hidden="true"></span>
+          <div class="text-xs text-emerald-900">
+            <span id="report-submit-feedback-text" class="font-bold">Laporan berhasil tercatat ke rekap Yanmed.</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <form onsubmit="submitSpecialReport(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
             <div>
               <label class="block font-bold text-slate-700 mb-1">Jenis Laporan</label>
@@ -1130,37 +1247,44 @@
 
       <!-- TAB 5: MANAJEMEN DATA MASTER (KHUSUS ADMIN YANMED) -->
       <section id="tab-master" class="hidden space-y-4 motion-view-enter">
-        <!-- Header Banner Data Master -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">
-                Otoritas Pelayanan Medik
-              </span>
-              <span class="text-xs text-slate-400 font-medium">• Sinkronisasi Database Supabase</span>
+        <!-- Header Banner Data Master dengan Vanta.js + Lottie + Rough Notation -->
+        <div id="vanta-master-banner" class="siirs-vanta-banner bg-teal-950 text-white rounded-2xl border border-teal-900/60 p-5 shadow-sm">
+          <div class="siirs-vanta-content flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center p-1 shrink-0">
+                <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10" data-lottie="databaseSync" aria-hidden="true"></span>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/30 text-[10px] font-extrabold uppercase">
+                    Otoritas Pelayanan Medik
+                  </span>
+                  <span class="text-xs text-teal-200/80 font-medium">• Sinkronisasi Database Supabase</span>
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight leading-tight">
+                  <span id="rn-title-master" class="inline-block">Manajemen Data Master Rumah Sakit</span>
+                </h2>
+                <p class="text-xs text-teal-100/85 max-w-2xl">
+                  Pengelolaan referensi terpusat: Ruangan &amp; Bangsal Inap, Dokter DPJP, Registri Petugas SIMRS, dan Master Prosedur Tindakan Medis.
+                </p>
+              </div>
             </div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
-              Manajemen Data Master Rumah Sakit
-            </h2>
-            <p class="text-xs text-slate-500 max-w-2xl">
-              Pengelolaan referensi terpusat: Ruangan &amp; Bangsal Inap, Dokter DPJP, Registri Petugas SIMRS, dan Master Prosedur Tindakan Medis.
-            </p>
-          </div>
 
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="loadMasterData(undefined, true)" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs" title="Muat ulang data dari basis data">
-              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              <span>Segarkan</span>
-            </button>
-            <button type="button" onclick="openAddMasterModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-              <span id="btn-add-master-text">Tambah Ruangan</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="loadMasterData(undefined, true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="Muat ulang data dari basis data">
+                <svg class="w-3.5 h-3.5 text-teal-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Segarkan</span>
+              </button>
+              <button type="button" onclick="openAddMasterModal()" class="px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span id="btn-add-master-text">Tambah Ruangan</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- Sub-Navigasi Kategori Data Master (Pills) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
             <button type="button" onclick="switchMasterSubTab('ruangan')" data-master-category="ruangan" class="master-subtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white shadow-xs transition flex items-center gap-2 cursor-pointer">
               <span>🏢</span>
@@ -1180,10 +1304,16 @@
             </button>
           </div>
 
-          <!-- Total Data Count Badge -->
-          <div class="px-3 py-1 bg-slate-100 rounded-lg text-slate-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-            <span id="master-total-count">0 Data</span>
+          <!-- Active Sub-Tab & Total Data Count Badge -->
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <span>Aktif:</span>
+              <span id="rn-master-active-subtab" class="inline-block font-extrabold text-teal-900">Ruangan &amp; Bangsal</span>
+            </span>
+            <div class="px-3 py-1 bg-slate-100 rounded-lg text-slate-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+              <span id="master-total-count">0 Data</span>
+            </div>
           </div>
         </div>
 
@@ -1236,7 +1366,7 @@
             <span id="dtl-tindakan-badge" class="px-2 py-0.5 rounded-md bg-cyan-100 text-cyan-800 text-[10px] font-extrabold uppercase">PPCI</span>
             <span id="dtl-status-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Selesai</span>
           </div>
-          <h4 id="dtl-pasien-nama" class="text-base font-extrabold text-slate-900 leading-tight">Nama Pasien</h4>
+          <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="dtl-pasien-nama" class="inline-block">Nama Pasien</span></h4>
           <p class="text-xs text-slate-500 font-mono">No. RM: <span id="dtl-pasien-rm" class="font-bold text-slate-700">000000</span> • Asal: <span id="dtl-ruangan" class="font-bold text-slate-700">ICCU</span></p>
         </div>
         <button type="button" onclick="closeDetailTindakan()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -1306,9 +1436,12 @@
   <div id="modal-tambah-tindakan" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-6 sm:my-8 motion-view-enter">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h4 class="text-base font-extrabold text-slate-900 leading-tight">Jadwalkan Tindakan Cathlab</h4>
-          <p class="text-xs text-slate-500">Input rekam prosedur intervensi vaskular langsung ke database Supabase</p>
+        <div class="flex items-center gap-2.5">
+          <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9 rounded-lg bg-cyan-50 border border-cyan-200/80 p-0.5 shrink-0" data-lottie="medicalPulse" aria-hidden="true"></span>
+          <div>
+            <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="rn-modal-cathlab-tambah" class="inline-block">Jadwalkan Tindakan Cathlab</span></h4>
+            <p class="text-xs text-slate-500">Input rekam prosedur intervensi vaskular langsung ke database Supabase</p>
+          </div>
         </div>
         <button type="button" onclick="closeModalTambahTindakan()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1406,7 +1539,7 @@
             <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">Google OAuth 2.0</span>
             <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold">Supabase Auth</span>
           </div>
-          <h4 class="text-base font-extrabold text-slate-900 leading-tight">Single Sign-On Google RSUD</h4>
+          <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="rn-modal-google-title" class="inline-block">Single Sign-On Google RSUD</span></h4>
           <p class="text-xs text-slate-500">Pendaftaran & masuk terpadu menggunakan akun Google resmi</p>
         </div>
         <button type="button" onclick="closeModalGoogleConfig()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -1475,13 +1608,16 @@
       
       <!-- Header Modal -->
       <div class="flex items-start justify-between border-b border-slate-100 pb-3">
-        <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">Workstation Medis</span>
-            <span id="acc-modal-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Akun Petugas</span>
+        <div class="flex items-start gap-2.5">
+          <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/80 p-1 shrink-0 mt-0.5" data-lottie="securityShield" aria-hidden="true"></span>
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">Workstation Medis</span>
+              <span id="acc-modal-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Akun Petugas</span>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="acc-modal-title" class="inline-block">Pengaturan Akun Petugas Jaga</span></h4>
+            <p id="acc-modal-desc" class="text-xs text-slate-500">Kelola preferensi ruangan jaga aktif dan kredensial keamanan</p>
           </div>
-          <h4 id="acc-modal-title" class="text-base font-extrabold text-slate-900 leading-tight">Pengaturan Akun Petugas Jaga</h4>
-          <p id="acc-modal-desc" class="text-xs text-slate-500">Kelola preferensi ruangan jaga aktif dan kredensial keamanan</p>
         </div>
         <button type="button" id="btn-close-acc-settings" onclick="closeAccountSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Tutup Modal (Cancel)">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1592,7 +1728,7 @@
             <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">Foto Identitas</span>
             <span id="photo-size-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">Auto-Kompres ≤ 150 KB</span>
           </div>
-          <h4 class="text-base font-extrabold text-slate-900 leading-tight">Ubah Foto Profil Petugas Jaga</h4>
+          <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="rn-modal-photo-title" class="inline-block">Ubah Foto Profil Petugas Jaga</span></h4>
           <p class="text-xs text-slate-500">Unggah berkas, tempel langsung (Ctrl+V), atau ambil dari Google Drive</p>
         </div>
         <button type="button" onclick="closeProfilePhotoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -1670,13 +1806,16 @@
       
       <!-- Header Modal -->
       <div class="flex items-start justify-between border-b border-slate-100 pb-3">
-        <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">Data Master</span>
-            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-extrabold">Sinkron Supabase</span>
+        <div class="flex items-start gap-2.5">
+          <span class="siirs-lottie-slot inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/80 p-1 shrink-0 mt-0.5" data-lottie="databaseSync" aria-hidden="true"></span>
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase">Data Master</span>
+              <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-extrabold">Sinkron Supabase</span>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900 leading-tight"><span id="modal-master-title" class="inline-block">Tambah Data Master</span></h4>
+            <p class="text-xs text-slate-500">Perubahan data akan langsung tercatat di database rumah sakit</p>
           </div>
-          <h4 id="modal-master-title" class="text-base font-extrabold text-slate-900 leading-tight">Tambah Data Master</h4>
-          <p class="text-xs text-slate-500">Perubahan data akan langsung tercatat di database rumah sakit</p>
         </div>
         <button type="button" onclick="closeMasterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Tutup Modal">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1731,6 +1870,13 @@
       </div>
     </div>
   </div>
+
+  <!-- Pustaka Visual Lokal (Vanta.js WebGL, Rough Notation, Lottie SVG Light) -->
+  <script src="./dist/vendor/three.min.js"></script>
+  <script src="./dist/vendor/vanta.net.min.js"></script>
+  <script src="./dist/vendor/vanta.waves.min.js"></script>
+  <script src="./dist/vendor/lottie_light.min.js"></script>
+  <script src="./dist/vendor/rough-notation.iife.js"></script>
 
   <!-- Proteksi Akses & Runtime Loader SIIRS -->
   <script>

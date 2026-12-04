@@ -7,6 +7,14 @@
 import { getSupabase, getConnectionState } from '../supabaseClient.js';
 import { appState, WARDS_DATA } from '../state.js';
 import { showToast } from '../ui/toast.js';
+import {
+  annotateActiveModuleTitle,
+  annotateActiveModalTitle,
+  clearModalAnnotations,
+  mountAllLotties,
+  mountLottie,
+  destroyLottiesIn
+} from '../ui/visualEffects.js';
 
 let currentMasterCategory = 'ruangan';
 let masterCache = {
@@ -41,7 +49,7 @@ export function switchMasterSubTab(category) {
   const statusFilter = document.getElementById('master-status-filter');
   if (statusFilter) statusFilter.value = 'ALL';
 
-  // Perbarui judul tombol Tambah
+  // Perbarui judul tombol Tambah & label sub-tab aktif untuk Rough Notation
   const btnAdd = document.getElementById('btn-add-master-text');
   if (btnAdd) {
     const labels = {
@@ -53,6 +61,18 @@ export function switchMasterSubTab(category) {
     btnAdd.textContent = labels[category] || 'Tambah Data';
   }
 
+  const activeSubLabel = document.getElementById('rn-master-active-subtab');
+  if (activeSubLabel) {
+    const subLabels = {
+      ruangan: 'Ruangan & Bangsal',
+      doctor: 'Dokter DPJP',
+      users: 'Akun Petugas SIMRS',
+      tindakan: 'Master Tindakan'
+    };
+    activeSubLabel.textContent = subLabels[category] || category;
+  }
+
+  annotateActiveModuleTitle('master');
   loadMasterData(category);
 }
 
@@ -66,19 +86,18 @@ export async function loadMasterData(category = currentMasterCategory, forceRefr
   const tableBody = document.getElementById('master-table-body');
   const countEl = document.getElementById('master-total-count');
   if (tableBody) {
+    destroyLottiesIn(tableBody);
     tableBody.innerHTML = `
       <tr>
         <td colspan="6" class="px-6 py-12 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2.5">
-            <svg class="w-6 h-6 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-            </svg>
+            <span id="master-loading-lottie" class="siirs-lottie-slot inline-flex items-center justify-center w-12 h-12" aria-hidden="true"></span>
             <span class="text-xs font-semibold">Mengambil data master dari database...</span>
           </div>
         </td>
       </tr>
     `;
+    mountLottie('master-loading-lottie', 'databaseSync');
   }
 
   try {
@@ -442,6 +461,8 @@ export function openAddMasterModal() {
 
   renderModalFields(currentMasterCategory, null);
   modal.classList.remove('hidden');
+  mountAllLotties(modal);
+  annotateActiveModalTitle('modal-master-title', '#0d9488');
 }
 
 /**
@@ -472,12 +493,15 @@ export function openEditMasterModal(category, id) {
 
   renderModalFields(category, item);
   modal.classList.remove('hidden');
+  mountAllLotties(modal);
+  annotateActiveModalTitle('modal-master-title', '#0d9488');
 }
 
 /**
  * Tutup modal master form
  */
 export function closeMasterModal() {
+  clearModalAnnotations();
   const modal = document.getElementById('modal-master-form');
   if (modal) modal.classList.add('hidden');
 }

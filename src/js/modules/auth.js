@@ -1,5 +1,12 @@
 import { appState, ROLE_META, getRoleMeta } from '../state.js';
 import { showToast } from '../ui/toast.js';
+import {
+  activatePortalVisuals,
+  deactivatePortalVisuals,
+  annotateActiveModalTitle,
+  clearModalAnnotations,
+  mountAllLotties
+} from '../ui/visualEffects.js';
 import { switchTab, renderSidebarWards, updateSidebarRoleFocus } from '../ui/navigation.js';
 import { renderWardTable, renderBedBoard, initWardSelector } from './wards.js';
 import { renderIgdQueue } from './igd.js';
@@ -180,12 +187,16 @@ export async function quickLoginAs(role) {
 }
 
 export function openTopLoginModal() {
-  document.getElementById('top-login-modal')?.classList.remove('hidden');
+  const modal = document.getElementById('top-login-modal');
+  modal?.classList.remove('hidden');
+  if (modal) mountAllLotties(modal);
+  annotateActiveModalTitle('rn-modal-login-title', '#1d4ed8');
   document.getElementById('modal-nip')?.focus();
 }
 
 export function closeTopLoginModal() {
   document.getElementById('top-login-modal')?.classList.add('hidden');
+  clearModalAnnotations();
   const passEl = document.getElementById('modal-password');
   if (passEl) passEl.value = '';
 }
@@ -244,6 +255,7 @@ export function enterPublicDisplay() {
 
 export function enterDashboardWithRole(role, nip, sessionData = null, showNotification = true) {
   appState.currentNip = nip;
+  deactivatePortalVisuals();
   document.documentElement.classList.add('siirs-authenticated');
   document.getElementById('landing-login-gateway')?.classList.add('hidden');
   document.getElementById('main-app-shell')?.classList.remove('hidden');
@@ -272,6 +284,7 @@ export async function logoutToPortal(customMsg) {
   document.documentElement.classList.remove('siirs-authenticated');
   document.getElementById('main-app-shell')?.classList.add('hidden');
   document.getElementById('landing-login-gateway')?.classList.remove('hidden');
+  activatePortalVisuals();
   showToast(customMsg || 'Anda telah keluar dari sesi operasional SIIRS.', 'info');
 }
 
@@ -447,10 +460,12 @@ export async function handleGoogleSignIn() {
 
 export function openModalGoogleConfig() {
   document.getElementById('modal-google-config')?.classList.remove('hidden');
+  annotateActiveModalTitle('rn-modal-google-title', '#059669');
 }
 
 export function closeModalGoogleConfig() {
   document.getElementById('modal-google-config')?.classList.add('hidden');
+  clearModalAnnotations();
 }
 
 export function copySupabaseCallbackUri() {

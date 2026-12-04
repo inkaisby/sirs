@@ -11,6 +11,7 @@
 
 import { getSupabase, getConnectionState } from '../../supabaseClient.js';
 import { showToast } from '../../ui/toast.js';
+import { annotateActiveModalTitle, clearModalAnnotations } from '../../ui/visualEffects.js';
 
 const PHONEBOOK_MODAL_ID = 'siirs-hospital-phonebook-modal';
 const STORAGE_KEY = 'siirs_hospital_phonebook_v1';
@@ -244,6 +245,7 @@ export async function openPhonebookModal(canEdit = true) {
  * Tutup Modal Buku Telepon
  */
 export function closePhonebookModal() {
+  clearModalAnnotations();
   const modal = document.getElementById(PHONEBOOK_MODAL_ID);
   if (modal) {
     modal.innerHTML = '';
@@ -292,7 +294,7 @@ function renderPhonebookModalContent(modal, canEdit = true) {
           </div>
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-base font-extrabold text-slate-900 leading-tight">Daftar Telepon &amp; Ekstensi Unit RS</h2>
+              <h2 class="text-base font-extrabold text-slate-900 leading-tight"><span id="rn-phonebook-title" class="inline-block">Daftar Telepon &amp; Ekstensi Unit RS</span></h2>
               ${syncBadgeHtml}
             </div>
             <p class="text-xs text-slate-500 mt-0.5">RSUD Dr. M. Soewandhie Surabaya • Hubungi ruangan via nomor ekstensi</p>
@@ -444,6 +446,7 @@ function renderPhonebookTableRows(items, canEdit = true) {
  * Hubungkan semua interaksi, pencarian, inline editing, dan tombol modal
  */
 function attachPhonebookModalEvents(modal, canEdit = true) {
+  annotateActiveModalTitle('rn-phonebook-title', '#0284c7');
   // Tombol Tutup
   modal.querySelector('#btn-close-phonebook-modal')?.addEventListener('click', closePhonebookModal);
   modal.querySelector('#btn-done-phonebook-modal')?.addEventListener('click', closePhonebookModal);

@@ -4,6 +4,7 @@ import { switchTab, renderSidebarWards } from '../ui/navigation.js';
 import { renderBedBoard } from './wards.js';
 import { getActiveSession, createSecureSession, logSecurityAudit } from '../supabaseClient.js';
 import { updateHeaderGreeting } from './auth.js';
+import { annotateActiveModalTitle, clearModalAnnotations, mountAllLotties } from '../ui/visualEffects.js';
 
 let currentCompressedPhotoDataUrl = null;
 
@@ -52,11 +53,16 @@ export function openAccountSettingsModal(isNewUser = false) {
   }
 
   switchAccountModalTab('ward');
-  if (modal) modal.classList.remove('hidden');
+  if (modal) {
+    modal.classList.remove('hidden');
+    mountAllLotties(modal);
+    annotateActiveModalTitle('acc-modal-title', isLockdown ? '#d97706' : '#1d4ed8');
+  }
 }
 
 export function closeAccountSettingsModal() {
   document.getElementById('account-settings-modal')?.classList.add('hidden');
+  clearModalAnnotations();
 }
 
 export function switchAccountModalTab(tab) {
@@ -213,11 +219,15 @@ export function openProfilePhotoModal() {
     currentCompressedPhotoDataUrl = null;
   }
 
-  if (modal) modal.classList.remove('hidden');
+  if (modal) {
+    modal.classList.remove('hidden');
+    annotateActiveModalTitle('rn-modal-photo-title', '#1d4ed8');
+  }
 }
 
 export function closeProfilePhotoModal() {
   document.getElementById('profile-photo-modal')?.classList.add('hidden');
+  clearModalAnnotations();
 }
 
 export async function compressImageTo150KB(fileOrBlob) {

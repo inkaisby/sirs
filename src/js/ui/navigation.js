@@ -2,6 +2,12 @@ import { appState, ROLE_META, getRoleMeta, WARDS_DATA } from '../state.js';
 import { showToast } from './toast.js';
 import { WARD_CATEGORIES } from '../modules/wards.js';
 import { updateSessionData } from '../supabaseClient.js';
+import {
+  syncModuleVisuals,
+  syncWardVisuals,
+  handleLayoutShift,
+  handleComfortModeVisuals
+} from './visualEffects.js';
 
 export function toggleSidebarCollapse() {
   appState.isSidebarCollapsed = !appState.isSidebarCollapsed;
@@ -25,6 +31,7 @@ export function toggleSidebarCollapse() {
     wrapper.classList.add('md:ml-64');
     if (icon) icon.classList.remove('rotate-180');
   }
+  handleLayoutShift();
 }
 
 export function toggleSidebarMobile(open = true) {
@@ -194,6 +201,10 @@ export function updateWardHud(wardId) {
       ? 'px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold'
       : 'px-2 py-0.5 rounded-md bg-slate-500/20 text-slate-300 border border-slate-400/30 text-[10px] font-extrabold';
   }
+
+  if (appState.currentTab === 'wards') {
+    syncWardVisuals(cat);
+  }
 }
 
 export function switchTab(tabName) {
@@ -207,8 +218,8 @@ export function switchTab(tabName) {
   document.querySelectorAll('.nav-tab-btn').forEach(btn => {
     const active = btn.dataset.tab === tabName;
     btn.className = active
-      ? 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white whitespace-nowrap transition'
-      : 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition';
+      ? 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white whitespace-nowrap transition inline-flex items-center gap-1.5'
+      : 'nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition inline-flex items-center gap-1.5';
   });
 
   // Update style sidebar menu item
@@ -223,6 +234,7 @@ export function switchTab(tabName) {
     if (typeof window.loadTindakanData === 'function') {
       window.loadTindakanData();
     }
+    syncModuleVisuals('cathlab');
   } else if (tabName === 'wards') {
     const currentWard = document.getElementById('ward-selector')?.value || 'DAHLIA';
     updateWardHud(currentWard);
@@ -230,6 +242,9 @@ export function switchTab(tabName) {
     if (typeof window.loadMasterData === 'function') {
       window.loadMasterData();
     }
+    syncModuleVisuals('master');
+  } else {
+    syncModuleVisuals(tabName);
   }
 
   renderSidebarWards();
@@ -240,6 +255,7 @@ export function toggleComfortMode() {
   const isWarm = document.body.classList.contains('comfort-warm-mode');
   const btn = document.getElementById('btn-comfort-mode');
   if (btn) btn.textContent = isWarm ? '🌙 Hangat' : '☀️ Nyaman';
+  handleComfortModeVisuals(isWarm);
 }
 
 export function openBriefingPlayer() {

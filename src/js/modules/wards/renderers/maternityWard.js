@@ -15,18 +15,18 @@ export function renderMaternityWard(ward, container, canEdit, meta) {
 
   // 1. Bilah Header Kebidanan / Neonatus
   const headerBar = document.createElement('div');
-  headerBar.className = 'bg-gradient-to-r from-rose-900 via-pink-900 to-purple-900 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+  headerBar.className = 'bg-rose-950 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm border border-rose-800/60';
   headerBar.innerHTML = `
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-400/30 flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+      <div class="w-11 h-11 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-400/30 flex items-center justify-center p-1 shrink-0">
+        <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9" data-lottie="maternityHeart" aria-hidden="true"></span>
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-black text-pink-300 uppercase tracking-wider">${isNeonatus ? 'Perinatologi & Neonatus' : 'Kamar Bersalin & Tindakan VK'}</span>
-          <span class="px-2 py-0.5 rounded-full bg-pink-400/20 text-pink-200 text-[10px] font-extrabold border border-pink-400/30">Maternal &amp; Child Health</span>
+          <span class="text-xs font-black text-rose-200 uppercase tracking-wider">${isNeonatus ? 'Perinatologi & Neonatus' : 'Kamar Bersalin & Tindakan VK'}</span>
+          <span class="px-2 py-0.5 rounded-md bg-rose-400/20 text-rose-100 text-[10px] font-extrabold border border-rose-400/30">Maternal &amp; Child Health</span>
         </div>
-        <h3 class="text-base font-extrabold tracking-tight mt-0.5">${ward.name} • ${isNeonatus ? 'Inkubator &amp; Boks Bayi' : 'Bed Tindakan Partus &amp; Observasi'}</h3>
+        <h3 class="text-base font-extrabold tracking-tight mt-0.5"><span data-rn-ward-sub="true" class="inline-block">${ward.name} • ${isNeonatus ? 'Inkubator &amp; Boks Bayi' : 'Bed Tindakan Partus &amp; Observasi'}</span></h3>
       </div>
     </div>
     <div class="flex items-center gap-2 text-xs font-bold">

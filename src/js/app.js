@@ -23,6 +23,7 @@ import {
 
 import { appState, ROLE_META, getRoleMeta, WARDS_DATA, IGD_QUEUE } from './state.js';
 import { showToast } from './ui/toast.js';
+import { initVisualEffects } from './ui/visualEffects.js';
 import {
   switchTab,
   toggleSidebarCollapse,
@@ -184,11 +185,12 @@ window.executeDeleteMasterItem = executeDeleteMasterItem;
 // INISIALISASI UTAMA SAAT HALAMAN DIMUAT
 // =========================================================================
 async function initApp() {
-  // 1. Inisialisasi event listener background & ticker jam header
+  // 1. Inisialisasi event listener background, ticker jam header & efek visual (Vanta, Rough Notation, Lottie)
   initIdleTimerWatcher();
   initClipboardPasteListener();
   startHeaderClockTicker();
   updateHeaderGreeting();
+  initVisualEffects();
 
   // 2. Pemulihan Sesi Instan (Prioritas Nol-Detik: Mencegah Flash ke Portal Login)
   const existingSession = getActiveSession();

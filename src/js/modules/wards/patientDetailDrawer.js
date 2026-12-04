@@ -3,6 +3,7 @@ import { showToast } from '../../ui/toast.js';
 import { escapeHtml } from '../../ui/sanitize.js';
 import { getConnectionState, updateBedStatusDb, saveBedPatientDetailsDb } from '../../supabaseClient.js';
 import { getMasterAsalUnitList, renderPinruOptions } from './renderers/standardWard.js';
+import { annotateActiveModalTitle, clearModalAnnotations } from '../../ui/visualEffects.js';
 
 let activeDrawerRecord = null;
 let activeDrawerWard = null;
@@ -273,6 +274,7 @@ export function openPatientDrawer(ward, bedRecord, canEdit = true, onUpdate = nu
 }
 
 export function closePatientDrawer() {
+  clearModalAnnotations();
   const container = document.getElementById(DRAWER_ID);
   if (container) {
     container.className = 'hidden';
@@ -1214,5 +1216,11 @@ function bindDrawerEvents(container) {
         await executeSave(true);
       });
     });
+  }
+
+  // Sorot judul bagian aktif di dalam drawer pasien dengan Rough Notation
+  const activeHeading = container.querySelector('#drawer-tab-content h3');
+  if (activeHeading) {
+    annotateActiveModalTitle(activeHeading, '#1d4ed8');
   }
 }

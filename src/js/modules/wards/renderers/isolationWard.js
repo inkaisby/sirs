@@ -18,15 +18,15 @@ export function renderIsolationWard(ward, container, canEdit, meta) {
   banner.className = 'bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border border-amber-500/30 shadow-md';
   banner.innerHTML = `
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-400/30 flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <div class="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-400/30 flex items-center justify-center p-1 shrink-0">
+        <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9" data-lottie="isolationBarrier" aria-hidden="true"></span>
       </div>
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-black text-amber-400 uppercase tracking-wider">Protokol Barrier Isolasi Ketat</span>
-          <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold border border-amber-400/30">Level 3 Precaution</span>
+          <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 text-[10px] font-extrabold border border-amber-400/30">Level 3 Precaution</span>
         </div>
-        <h3 class="text-base font-extrabold tracking-tight mt-0.5">${ward.name} • ${isBurn ? 'Ruang Khusus Luka Bakar Luas' : 'ICU Tekanan Negatif (Airborne ISO)'}</h3>
+        <h3 class="text-base font-extrabold tracking-tight mt-0.5"><span data-rn-ward-sub="true" class="inline-block">${ward.name} • ${isBurn ? 'Ruang Khusus Luka Bakar Luas' : 'ICU Tekanan Negatif (Airborne ISO)'}</span></h3>
       </div>
     </div>
     <div class="flex items-center gap-3 text-xs font-bold flex-wrap">

@@ -31,15 +31,15 @@ export function renderIntensiveWard(ward, container, canEdit, meta) {
   hudBar.className = 'bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-md';
   hudBar.innerHTML = `
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <div class="w-11 h-11 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 flex items-center justify-center p-1 shrink-0">
+        <span class="siirs-lottie-slot inline-flex items-center justify-center w-9 h-9" data-lottie="medicalPulse" aria-hidden="true"></span>
       </div>
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xs font-black text-cyan-400 uppercase tracking-wider">Unit Perawatan Kritis</span>
-          <span class="px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-300 text-[10px] font-extrabold border border-cyan-400/30">Life-Support Active</span>
+          <span class="px-2 py-0.5 rounded-md bg-cyan-400/20 text-cyan-300 text-[10px] font-extrabold border border-cyan-400/30">Life-Support Active</span>
         </div>
-        <h3 class="text-base font-extrabold tracking-tight mt-0.5">Pemantauan Bed &amp; Ventilator ${ward.name}</h3>
+        <h3 class="text-base font-extrabold tracking-tight mt-0.5"><span data-rn-ward-sub="true" class="inline-block">Pemantauan Bed &amp; Ventilator ${ward.name}</span></h3>
       </div>
     </div>
     <div class="flex items-center gap-3 text-xs font-bold flex-wrap">
